@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="SnowBall turns robot executions into reusable experience for a frozen vision-language model.">
+<meta name="color-scheme" content="light">
+<title>Robots Should Not Start Over · SnowBall</title>
+<link rel="icon" href="assets/snowball-icon.png" type="image/png">
+<link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast">
+  <div class="wrap mast-inner">
+    <a class="wordmark" href="#top" aria-label="SnowBall home"><span class="mark" aria-hidden="true"><span class="mark-travel"><span class="mark-snowball"></span></span></span>SnowBall</a>
+    <nav aria-label="On this page"><a href="#demo">Demo</a><a href="#method">Method</a><a href="#examples">Examples</a><a href="#results">Results</a></nav>
+    <a class="button outline mast-paper" href="assets/snowball-paper.pdf">Paper <span aria-hidden="true">PDF</span></a>
+  </div>
+</header>
+<main class="wrap" id="main">
+  <section class="hero" id="top" aria-labelledby="title">
+    <h1 id="title">Robots Should <em>Not Start Over</em></h1>
+    <p class="dek">SnowBall turns past robot executions into reusable experience for a frozen vision-language model.</p>
+    <p class="authors">Zeyu Lou<sup>1,2</sup>, Yanhong Zeng<sup>2</sup>, Shaohan Yu<sup>1</sup>, Yong Wang<sup>2,3</sup>, Ken Li<sup>1</sup>, Jiazhe Wei<sup>1</sup>, Wende Tan<sup>4</sup>, Yujun Shen<sup>2</sup>, Yukang Cao<sup>5</sup>, Chenyang Si<sup>1,†</sup></p>
+    <p class="affiliations"><span><sup>1</sup> Nanjing University</span><span><sup>2</sup> Ant Group</span><span><sup>3</sup> Zhejiang University</span><span><sup>4</sup> Imperial College London</span><span><sup>5</sup> Nanyang Technological University</span></p>
+    <div class="hero-actions">
+      <a class="button primary" href="#demo" id="watch-demo">Watch the demo</a>
+      <a class="button outline" href="assets/snowball-paper.pdf">Read the paper</a>
+    </div>
+  </section>
+
+  <section class="chapter demo" id="demo" aria-label="Project demo">
+    <div class="film">
+      <video id="demo-video" controls preload="none" playsinline poster="assets/demo-poster.webp" aria-label="SnowBall project demo">
+        <source src="assets/snowball-demo.mp4" type="video/mp4">
+        <a href="assets/snowball-demo.mp4">Download the project demo</a>
+      </video>
+      <button class="film-play" type="button" hidden aria-label="Play the 1 minute 40 second SnowBall demo">
+        <span class="play-circle" aria-hidden="true">▶</span>
+        <span>Project demo <small>1:40 · sound on</small></span>
+      </button>
+    </div>
+    <p class="film-credit">Music <a href="https://opengoldbergvariations.org/">Bach, Goldberg Variations, Aria</a> · Kimiko Ishizaka · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a></p>
+  </section>
+
+  <section class="chapter abstract" id="abstract" aria-labelledby="abstract-title">
+    <h2 id="abstract-title">Abstract</h2>
+    <p>A new task episode is not always a new problem. Past attempts may already hold the key to the robot’s next success. Successes offer strategies to build on; failures, lessons to carry forward. Carrying these experiences into similar tasks lets the robot build on what came before, instead of starting over. We present <strong>SnowBall</strong>, a framework that turns past robot executions into reusable experience for a frozen vision-language model (VLM). A memory agent first turns execution records into conditional cases and reusable knowledge, supplying the VLM with applicability conditions and supporting evidence. Using this context, the VLM determines how past experience applies to the current scene and takes new measurements where needed to adapt its actions. Feedback from these actions then informs the memory agent’s revisions, closing a recursive loop in which experience guides execution and execution refines experience. Evaluations in simulation and on real robots demonstrate the value of carrying experience forward: SnowBall achieves an average success rate of 56.50% on RoboDojo, while fixed libraries raise task-averaged success on held-out settings from 27.3% to 35.5%. Further evaluations show fewer control decisions in later successful Franka trials and reuse across tasks and embodiments. Together, these results show why robots should not start over with every new task.</p>
+  </section>
+
+  <section class="chapter" id="method" aria-labelledby="method-title">
+    <div class="section-head">
+      <h2 id="method-title">How SnowBall works</h2>
+      <p>An execution VLM controls the robot. A memory agent turns the resulting evidence into experience the VLM can use on a later attempt.</p>
+    </div>
+    <div class="method-head">
+      <div id="loop-tabs" class="switch" role="tablist" aria-label="Method loops">
+        <button type="button" role="tab" id="execution-tab" aria-controls="loop-panel" aria-selected="true">Robot execution</button>
+        <button type="button" role="tab" id="memory-tab" aria-controls="loop-panel" aria-selected="false" tabindex="-1">Experience library</button>
+      </div>
+      <div class="mode-heading" id="mode-heading"><span class="mode-label">Two actions, one rollout</span><div id="mode-controls" class="switch switch-mode" role="group" aria-label="Action mode">
+        <button type="button" aria-pressed="false" data-mode="single"><span aria-hidden="true">1</span> Single Move</button>
+        <button type="button" aria-pressed="true" data-mode="plan"><span aria-hidden="true">2</span> Plan &amp; Preview</button>
+      </div></div>
+    </div>
+
+    <div class="loop" id="loop-panel" role="tabpanel" aria-labelledby="execution-tab">
+      <div class="loop-grid">
+        <div class="scene">
+          <div class="scene-frame" id="scene-frame">
+            <img class="scene-image" id="scene-image" src="assets/t05-projected-plan.webp" alt="Actual robot-geometry preview overlaid on the head-camera image of the Make Toast task">
+            <img class="scene-image scene-incoming" id="scene-incoming" alt="" aria-hidden="true" hidden>
+            <svg id="request-path" class="planned-path" role="img" aria-label="Requested displacement from the current gripper center to the target" viewBox="0 0 640 480" hidden>
+              <defs><marker id="request-arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L8 4.5 L0 9 Z" fill="#ff9b74"/></marker></defs>
+              <line class="request-shadow" x1="122.707" y1="248.230" x2="236.976" y2="190.911" data-event="e000003 e000033"/>
+              <line class="request-line" x1="122.707" y1="248.230" x2="236.976" y2="190.911" marker-end="url(#request-arrow)" data-event="e000003 e000033"/>
+              <circle class="request-target" cx="236.976" cy="190.911" r="5.9" data-event="e000033"/>
+            </svg>
+            <svg id="measured-point" class="planned-path measured-point" role="img" aria-label="Measured gripper center" viewBox="0 0 640 480" hidden>
+              <circle r="7" class="measured-back"/><circle r="5.4" class="measured-ring"/><circle r="1.8" class="measured-dot"/>
+            </svg>
+            <div id="action-legend" class="plan-legend action-legend" hidden></div>
+            <svg id="planned-path" class="planned-path" role="img" aria-label="Calibrated end-effector path: descend and grasp, then lift" viewBox="0 0 640 480" hidden>
+              <g id="plan-geometry" data-event="e000171"><polyline class="path-shadow" points="236.976,190.911 238.996,194.771 242.287,202.726 244.653,210.908" />
+              <polyline class="path-shadow" points="244.653,210.908 243.548,202.876 240.681,191.143 236.230,179.976 227.543,166.344" />
+              <polyline class="plan-segment grasp" pathLength="1" points="236.976,190.911 238.996,194.771 242.287,202.726 244.653,210.908" />
+              <polyline class="plan-segment lift" pathLength="1" points="244.653,210.908 243.548,202.876 240.681,191.143 236.230,179.976 227.543,166.344" />
+              <g class="plan-pin grasp"><circle cx="244.653" cy="210.908" r="6"/><text x="244.653" y="211.8">1</text></g>
+              <g class="plan-pin lift"><circle cx="227.543" cy="166.344" r="6"/><text x="227.543" y="167.2">2</text></g>
+            </g></svg>
+            <div id="plan-detail" class="plan-detail" hidden><svg viewBox="174 143 130 99" aria-hidden="true"><image href="assets/t05-000042_cam_head.webp" width="640" height="480"/><use href="#plan-geometry"/></svg><span>Gripper zoom</span></div>
+            <div id="plan-legend" class="plan-legend" hidden><span><b>1</b> Grasp</span><span><b>2</b> Lift</span></div><span id="scene-label" class="scene-label">Head camera · plan preview</span>
+            <div id="evidence-strip" class="evidence-strip" hidden></div>
+          </div>
+          <div class="camera-switch" id="camera-controls" role="group" aria-label="Camera view" hidden><button type="button" data-camera="head" aria-pressed="true">Head</button><button type="button" data-camera="wrist" aria-pressed="false">Wrist</button></div><div class="scene-caption">
+            <span id="scene-tag" class="mono tag blue">Planned geometry</span>
+            <strong id="scene-title">Preview before moving</strong>
+            <p id="scene-description">The host overlays the planned gripper motion on the current image. The VLM reviews it before approval.</p>
+          </div>
+        </div>
+        <div class="signal">
+          <div class="signal-context">
+            <span class="mono" id="signal-kind">RoboDojo · Make Toast</span>
+            <strong id="signal-instruction">Lift a slice of bread.</strong>
+          </div>
+          <ol class="steps" id="steps" aria-label="Method steps"></ol>
+          <div id="entry-diff" class="entry-diff" hidden>
+            <h3>What changed in the library</h3>
+            <dl>
+              <dt>r35</dt><dd>Left arm · orange button</dd>
+              <dt>r38</dt><dd><strong>Also supported</strong><br>Left arm · red button<br>Right arm · blue button</dd>
+            </dl>
+            <p>Both versions check the button under contact and after retreat.</p>
+          </div>
+        </div>
+      </div>
+      <div class="layers" id="memory-layers" role="group" aria-label="Experience library layers" hidden><button type="button" data-layer="3" aria-pressed="false">Raw evidence</button><button type="button" data-layer="4" aria-pressed="false">Conditional cases</button><button type="button" data-layer="5" aria-pressed="false">Reusable knowledge</button></div><div class="loop-controls">
+        <button class="button primary compact" type="button" id="play-loop"><span aria-hidden="true">▶</span> Play sequence</button>
+        <label class="sr-only" for="scrub">Method step</label>
+        <input id="scrub" type="range" min="0" max="4" step="1" value="2" aria-valuetext="Preview">
+        <span id="step-count" class="mono" aria-hidden="true">3 / 5</span>
+        <button type="button" class="icon-button" id="previous-step" aria-label="Previous step">‹</button>
+        <button type="button" class="icon-button" id="next-step" aria-label="Next step">›</button>
+      </div>
+      <div id="step-announcement" class="sr-only" role="status"></div>
+    </div>
+    <noscript><p>Single Move sends one bounded move and then reads feedback. Plan &amp; Preview adds a geometric preview and approval before executing up to the next observation boundary. Execution records, conditional cases and reusable knowledge are linked in the experience library.</p></noscript>
+    <p class="method-note"><span id="method-note">The preview is a robot-geometry overlay on the current camera image. Both modes return new images, measured state, and an execution receipt. The single move approaches the bread. The staged plan then grasps and lifts it in the same rollout.</span> <a id="method-source" href="assets/snowball-paper.pdf#page=4">Figure 2 in the paper</a></p>
+  </section>
+
+  <section class="chapter examples" id="examples" aria-labelledby="examples-title">
+    <div class="section-head gallery-header">
+      <div><h2 id="examples-title">What carries over</h2><p>See the observations behind each entry and how the robot checks whether the same knowledge applies again.</p></div>
+      <div class="gallery-controls">
+        <button class="icon-button" type="button" id="previous-case" aria-label="Previous experience">‹</button>
+        <span id="case-count" class="mono" aria-live="polite">1 / 4</span>
+        <button class="icon-button" type="button" id="next-case" aria-label="Next experience">›</button>
+      </div>
+    </div>
+    <div class="carousel" id="carousel" tabindex="0" aria-label="Reusable knowledge examples"></div>
+    <noscript><p>Examples include transferring a block via the tabletop, checking button recovery after retreat, and remeasuring tools that shift in the jaws.</p></noscript>
+  </section>
+
+  <section class="chapter results" id="results" aria-labelledby="results-title">
+    <div class="section-head"><h2 id="results-title">Experiments</h2></div>
+    <div class="result-grid">
+      <article class="result-card">
+        <h3>RoboDojo benchmark</h3>
+        <p class="metric">56.50<small>%</small></p>
+        <p>Average success across the five benchmark dimensions. The evaluation covers 42 tasks over 50 rounds.</p>
+      </article>
+      <article class="result-card">
+        <h3>Held-out layouts</h3>
+        <div class="paired-bars" aria-label="Empty library 27.3 percent. Fixed library 35.5 percent.">
+          <div><span>Empty library</span><strong>27.3%</strong><span class="bar"><i style="--value:27.3%"></i></span></div>
+          <div><span>Fixed library</span><strong>35.5%</strong><span class="bar accent"><i style="--value:35.5%"></i></span></div>
+        </div>
+        <p>Task-averaged success on matched test settings across four RoboDojo tasks. The fixed library was built from 20 separate settings per task and seed.</p>
+      </article>
+      <article class="result-card">
+        <h3>Across robot embodiments</h3>
+        <table class="transfer-results">
+          <thead><tr><th scope="col">Target</th><th scope="col">Empty</th><th scope="col">Piper library</th></tr></thead>
+          <tbody><tr><th scope="row">UR</th><td>11/20</td><td><strong>14/20</strong></td></tr><tr><th scope="row">ARX</th><td>7/20</td><td><strong>9/20</strong></td></tr></tbody>
+        </table>
+        <p>A read-only library built from five Piper produce-sorting episodes was used on both target robots.</p>
+      </article>
+    </div>
+    <div class="franka">
+      <div><h3>Continual interaction on Franka</h3><p>VLM control decisions from the first to the tenth successful trial for each task.</p></div>
+      <div class="franka-grid">
+        <figure><img src="assets/duck-result.webp" alt="Rubber duck placed in a cardboard box" loading="lazy"><figcaption>Duck placement <strong>16 → 9</strong></figcaption></figure>
+        <figure><img src="assets/apple-result.webp" alt="Apple positioned on a white square" loading="lazy"><figcaption>Apple pushing <strong>20 → 10</strong></figcaption></figure>
+        <figure><img src="assets/writing-result.webp" alt="Red marks on paper beside the gripped marker" loading="lazy"><figcaption>Writing <strong>44 → 26</strong></figcaption></figure>
+        <figure><img src="assets/pouring-result.webp" alt="Clear bottle standing in a cardboard tray" loading="lazy"><figcaption>Pouring <strong>67 → 39</strong></figcaption></figure>
+      </div>
+    </div>
+  <p class="method-note">See <a href="assets/snowball-paper.pdf#page=5">evaluation protocols and full results</a> in the paper.</p>
+  </section>
+
+  <footer class="footer"><a class="wordmark" href="#top"><span class="mark" aria-hidden="true"><span class="mark-travel"><span class="mark-snowball"></span></span></span>SnowBall</a><a href="assets/snowball-paper.pdf">Robots Should Not Start Over</a></footer>
+</main>
+</body>
+</html>
+
+
