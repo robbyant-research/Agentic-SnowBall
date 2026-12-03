@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "snowball-robotics"
+version = "0.1.0.dev0"
+description = "Public-evidence experiment harness for continual robot learning"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["httpx>=0.28,<1"]
+
+[project.optional-dependencies]
+depth = ["Pillow>=10", "torch>=2.5", "transformers>=4.57,<5"]
+vision = ["numpy>=1.26,<3", "opencv-python-headless>=4.8,<5"]
+test = ["numpy>=1.26,<3", "Pillow>=10", "opencv-python-headless>=4.8,<5", "pytest>=8.3,<10"]
+
+[project.scripts]
+snowball = "snowball.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["research"]
+include = ["snowball", "snowball.*"]
+
+[tool.setuptools.package-data]
+snowball = ["retrieval_encoder.json"]
+"snowball.transport" = ["presets/*.json"]

@@ -1,0 +1,146 @@
+# SnowBall architecture
+
+SnowBall couples a robot environment and a model transport through an episode runtime. RoboDojo / XPolicyLab supplies the environment. The episode composes OpenAI Responses or Codex CLI clients for its two model roles.
+
+## Episode lifecycle
+
+1. **Prepare.** The [multi-task coordinator](../research/main_experiment.py) or [continual-study coordinator](../research/continual_experiment.py) verifies the frozen inputs, selects an episode, and passes a GPU lease, memory snapshot and role-specific call ledgers to [the launcher](../run_research.sh).
+2. **Compose.** [The episode runner](../research/run_episode.py) initializes RoboDojo, binds the selected layout, loads the camera and action contracts, and constructs the planner, policy, memory session and two model clients. The [runtime module](../research/snowball/runtime.py) resolves explicit resources, episode allowances and approved continuity records.
+3. **Decide and act.** [The policy](../research/snowball/policy.py) receives public observations. `move_eef` runs a direct motion request. `plan_motion` produces a plan preview, and `execute_plan` approves a cached plan. [Execution](../research/snowball/execution.py) checks that deliberation leaves the environment frozen and records what actually executed. A preview or a returned path precedes the execution receipt.
+4. **Read and write experience.** [The session](../research/snowball/session.py) links public observations and receipts to tool requests. [The manager](../research/snowball/manager.py) reads evidence and publishes case and knowledge revisions. [The information boundary](../research/snowball/information.py) governs model-visible data. [Memory](../research/snowball/memory.py) persists the evidence and revisions, and [retrieval](../research/snowball/hybrid.py) and [qualification](../research/snowball/qualification.py) use the recorded conditions and dependency pins.
+5. **Finalize.** [Terminal consolidation](../research/snowball/terminal.py) processes public evidence on the same manager allowance. [Private evaluation](../research/snowball/private_evaluation.py) supplies the score after the public terminal work. The runner writes the final SQLite snapshot and report. The coordinator validates that snapshot before advancing the chain.
+
+[The monitor](../research/experiment_monitor.py) reads experiment state and public run evidence, checks the memory chain, and writes supervision summaries. It can disable its own timer after completion. [The clarification entry point](../research/answer_clarification.py) submits a sourced answer through the existing clarification interface.
+
+## Operator boundaries
+
+Each episode has one memory session, manager and store. The session owns the current observation and delivery state. Each management request establishes a read frontier over the store and tracks which sources it actually delivered. The store owns the SQLite connection and transaction boundaries. Each model client owns its session cursor, budget reservation and dispatch. [Model client contract](../research/snowball/transport/providers.py)
+
+| Change | Start here | Boundary to preserve |
+| --- | --- | --- |
+| Add an actor observation or tool result | [Actor evidence](../research/snowball/experience/evidence.py) and [actor protocol](../research/snowball/experience/actor_protocol.py) | Register a source under its original event identity and expose only the allowed view |
+| Change which experience is sent and when | [Actor delivery](../research/snowball/experience/actor_delivery.py) and [manager materials](../research/snowball/management/materials.py) | Keep exact revisions and distinguish candidate retrieval, native delivery, and later use |
+| Change an experience read or its tool schema | [Tool schema](../research/snowball/knowledge.py), [read routing](../research/snowball/experience/reading.py), [record views](../research/snowball/experience/record_reads.py), and [continuations](../research/snowball/experience/paging.py) | Keep the original reader, source frontier, revisions and requested view across pages |
+| Change local embedding or ranking | [Embedding client](../research/snowball/embedding_client.py) and [vector index](../research/snowball/embeddings.py) | Pin the encoder and rank only the documents selected by the current memory reader |
+| Add a manager tool | [Manager protocol](../research/snowball/management/protocol.py), [request construction](../research/snowball/management/request.py), and [manager dispatch](../research/snowball/manager.py) | Scope reads to the request frontier and record which complete sources reached the manager |
+| Add a publication operation | [Group processing](../research/snowball/management/publication_groups.py), [publication validation](../research/snowball/management/publication.py), and [storage](../research/snowball/storage) | Validate references at exact versions and preserve the commit boundary of each group |
+| Change how a native request is represented | [Host message and image selection](../research/snowball/transport/inputs.py), [request serialization](../research/snowball/transport/request.py), and [response archival](../research/snowball/transport/transcript.py) | Preserve the incremental conversation cursor and link reported delivery to the actual input |
+
+Episode provenance archives the Python files in the full `snowball` tree. Execution and perception use their own narrower identities to qualify historical experience.
+
+## Wrist geometry and plan preview
+
+[`measure_grasp_offset`](../research/snowball/wrist_guidance.py) uses a pixel in the current full RGB image. With matching intrinsics, extrinsics and optical depth it reports the surface point and its translation relative to the measured grasp point in world coordinates. The actor still supplies an absolute pose to motion tools. With calibration alone the target's range along the ray is unknown. With partial calibration the result may be limited to optical-frame data.
+
+In the pure RGB profile the actor can mark the same stationary point across seven to nine consecutive tracked observations from the acting wrist. Using the recorded translations, fixed wrist orientation and fixed jaw opening, the tool can fit a local response and report a correction of up to 10 mm. Target motion can invalidate that estimate even when the samples fit. The tool issues no commands, and a point measurement leaves grasp orientation unresolved.
+
+With `preview_camera`, [the renderer](../research/snowball/path_overlay.py) projects the compiled grasp path into one fixed source frame. The image carries the same plan and command identity as the numeric preview. Off-screen portions are clipped, and the projected line does not establish clearance. If an image is unavailable, the numeric preview can still be used. Approval and execution use the existing plan handle.
+
+Wrist measurements register their source observation, RGB identity, and applicable geometry dependencies. The manager can find these in the measurement directory and read the source with the measurement. A plan overlay shows nominal motion, so physical evidence for that motion comes from the execution receipt and observed endpoints.
+
+On a calibrated RGB-D observation, `inspect_surface` can fit a local plane inside each requested patch using `fit_local_planes: true`. It reports a camera-facing normal in world axes, the tilt from horizontal, and the maximum discrepancy between the fitted optical depth and the sensor samples. A sloped surface can span several millimetres in optical depth. The residual gives the actor a way to assess the fit alongside that span and the RGB image. The original depth patch stays in the measurement evidence. Fits require at least three rows and three columns of valid sensor pixels. [Plane measurement](../research/snowball/vision/surface_plane.py)
+
+### Optional estimates for RGB input
+
+The `rgb_relative_depth` perception profile makes `compare_relative_depth` available in an RGB-only episode. The actor selects a camera and pixels in the exact current source observation. The tool returns a read-only estimate of ordering within that image, with rank 1 as estimated nearest. The result records the original image digest, observation ID and Depth Anything V2 Small checkpoint revision. Metric geometry and approach termination are unavailable. Wrist-motion estimates use tracked translation. [Tool](../research/snowball/vision/depth_tool.py) · [Estimator](../research/snowball/vision/relative_depth.py)
+
+Install the optional depth dependency group and prepare the pinned weights before running an episode. This profile uses its own memory chain and checks the model and preprocessing assets when loading the checkpoint. The standalone `RelativeDepthEstimator.order_pixels` method also accepts JPEG bytes and full-image integer pixel coordinates. [Setup](reproduction.md#enable-rgb-relative-depth) · [Model and weight license](https://github.com/DepthAnything/Depth-Anything-V2)
+
+An RGB-only protocol can name a fixed camera with `screen_direction_camera`. At closure the runtime pairs confirmed receipts with their public RGB endpoints and measured arm positions. It saves coherent image displacements in the episode archive. A later actor can use `predict_screen_direction` in either direction between the screen and the action frame. The read requires the same camera, robot and coordinate frame, nearby recorded motion and agreement when any source episode is removed. The inverse query starts with the requested arm, then tries motion from either arm within 18 cm and 30 cm if needed. It requires support along two screen axes and returns a unit direction. The result records the source arms, radius and receipt provenance. Moving pixels can belong to different scene parts. [Source collection](../research/snowball/vision/screen_history.py) · [Direction query](../research/snowball/vision/screen_direction_tool.py)
+
+`recover-screen-motion` starts a new memory snapshot with derived motion samples and their source identities. The command verifies the selected original episodes, then transfers measured translations, pixel shifts and provenance. This also supports starting an RGB-only chain from older RGB-D recordings under the existing RGB-only evidence checks. [Recovery](../research/snowball/vision/screen_motion_recovery.py)
+
+An inverse query can also use at least four earlier confirmed receipts from the current episode when the archive cannot resolve it. It selects the same arm within 12 cm, refits after omitting each receipt, and checks the omitted receipt's actual shift before returning a direction. This path can learn after a camera remount as naturally executed motions accumulate. The result identifies the current episode as its source. When tracking from the before frame fails, collection tries starting at the after frame and records the resulting shift in before-to-after order. [Current-episode fit](../research/snowball/vision/motion_direction.py) · [Pixel tracking](../research/snowball/vision/screen_tracks.py)
+
+## Experience learning
+
+The memory reader supplies the eligible document versions and their canonical text. The vector index caches the resulting embeddings by encoder, perception profile, schema and text digest. It can reuse a vector across requests while computing each ranking from the current eligible set. The embedding client manages the pinned local worker and validates its replies. [Vector index](../research/snowball/embeddings.py) · [Worker client](../research/snowball/embedding_client.py)
+
+On a complete receipt read, `read_evidence` can add a confirmed command schedule to the action digest. It verifies the public command events and their acknowledgments against the registered receipt. Each control channel reports its number of contiguous target runs, with exact targets and one-based start and end positions when there are at most four runs. The digest uses the confirmed prefix if the last dispatched command is unresolved. It distinguishes command order from measured outcomes.
+
+When response space is limited, verified cached-plan approval and proposal links take precedence over the optional command schedule. Use these source IDs to request the original decisions.
+
+An experiment can set `separate_measurement_body` to `true` to select surface inspection detail separately from observation detail. A `read_evidence` request with `body=ee` and `measurement_body=full` returns compact endpoint EEF state and the full inspection, including its finger-pad relations. Both selectors follow the evidence response limits and carry through `remaining_selectors`.
+
+The schedule uses the existing read permission and response budget. Selected evidence and media take precedence when the schedule cannot fit. Older records can still be read when their command archive is missing. [Receipt projection](../research/snowball/command_schedule.py) · [Evidence delivery](../research/snowball/management/evidence.py)
+
+For a cached plan, the physical before-frame may be a fresh capture after approval. A complete receipt read can include the earlier approval request and the original proposal. It matches the approval observation, native call and exact execution handle. The proposal must match the recorded preview and the executed stage's original arguments. An explicit trajectory read can show the actor's expectation for that stage. The original evidence budget and read permissions apply. [Cached-plan source lookup](../research/snowball/management/receipt_requests.py)
+
+With `"decision_learning": true`, the existing terminal request can publish one bounded question from before, receipt and after evidence that the manager has read. Each question records when it applies, a cheap check, the two choices, and how to verify their effect. It can refer to an exact version of existing knowledge. The working memory copy initializes the learning tables when needed.
+
+A later episode considers questions from the last three archived episodes of the same task. It checks the task contract, perception profile, geometry and execution dependencies. The actor receives a short index entry and can request the exact question through `query_experience`. Native input provenance and a nonzero execution receipt are required to record an attributed choice. A held observation is a check. A planning rejection records zero motion. When persistence matters, a later witnessed action is required for a conclusive review.
+
+With `retrieve_actor_observations` enabled, an actor's unfiltered case search that finds no case can include one attributed observation from a sealed episode with the same task contract and execution dependencies. The original case result and its navigation remain available. A complete delivered observation can be cited by its receipt using `observed_interval_basis` with view `actor_observation`. The host checks the retained native reply and source scope before recording a declaration on a proposed or executed action. The declaration records the actor's account of its choice. [Archive retrieval](../research/snowball/experience/actor_history.py) · [Attribution](../research/snowball/experience/witness_attribution.py)
+
+In an unchanged observation and planning scope, the actor transport may replace a repeated automatic knowledge statement with a pointer if the exact statement is still present in the current native context. The transport sends the full statement when that retention can no longer be established. The decision-learning option defaults to false for protocols that omit it.
+
+## Robot and environment adapters
+
+The current robot integration spans several files. These are the concrete call sites to trace when bringing up another environment.
+
+| Boundary | Current call sites | Evidence to preserve |
+| --- | --- | --- |
+| Environment lifecycle | [Episode runner](../research/run_episode.py) and [launcher](../run_research.sh) | Task/reset identity, camera setup, controller lifetime, stop behavior and the time when observation or execution occurs |
+| State and geometry | [RoboDojo adapter](../research/snowball/robodojo_adapter.py), [state projection](../research/snowball/state.py), [body reference](../research/snowball/body_visual.py) | Frame and unit conventions, grasp-point and flange distinction, arm labels, measured joint and gripper state, and camera calibration |
+| Planning | [Planner adapter](../research/snowball/planner_adapter.py), [plans](../research/snowball/plans.py), [body guard](../research/snowball/body_guard.py) | Measured start joints, the requested frame, validation evidence and the link from approved preview to dispatched commands |
+| Command execution | [Motion core](../research/snowball/motion_core.py) and [execution](../research/snowball/execution.py) | Command order, observed tracking, actual executed steps, interruption semantics and before/after observation IDs |
+
+For Piper or Franka, begin with the observation and action conventions for the real controller. Establish how timestamps, gripper commands, measured joints, TCP transforms and control acknowledgements map into these records. An asynchronous controller needs its own evidence for what happened while the model was deciding and what the robot did after a stop. The simulator's synchronous freeze check alone cannot establish either property on hardware.
+
+Use [the execution contract](../research/snowball/execution_contract.py) and the environment-specific fingerprints to identify the configuration that produced a receipt. Existing experience may depend on those fingerprints.
+
+[Research prefix replay](../research/snowball/replay.py) loads the public commands, receipts and observations through a selected endpoint. When a receipt has several captures at the same physics step, the chain follows the observation used by the next receipt. A simulator replay separately checks each reproduced body state against the recorded measurement.
+
+The optional [public motion diagnostic](../research/snowball/public_motion_replay.py) records the reproduced body, camera and execution configuration and compares the captured depth views. A fresh comparison can share the reproduced observation across two requests while the simulator is frozen. The preassigned model choice enters the normal host planning and receipt path when it requests motion.
+
+## Model transports
+
+The episode runner reads `model_transport` from the frozen protocol. Each role can override it with its own `transport` field. The backends share the host request encoder and return one structured host-tool proposal to the same action validation. [Episode composition](../research/run_episode.py) · [Host request encoder](../research/snowball/transport/request.py)
+
+The Responses backend sends new host material and ordered JPEGs. It links the host receipt to the previous completed response and resends the role instructions on every turn. The provider can compact earlier history. An explicit compaction invalidates old question-retention proof until the question is delivered again. Budget entries are recorded before each POST. The archived request identity, response ID and provider-reported usage support an audit without saving reasoning text. [Responses backend](../research/snowball/transport/openai_responses.py)
+
+The default Responses adapter records provider completion before committing the host reply. The same request encoder serves live submission and reconstruction from archived prompts, schemas and ordered JPEGs. Archive readers check the local commit and re-derive the structured reply from public provider text without constructing a client. An unresolved request or failed commit closes the chain. Check the execution receipt to find which committed proposal ran. [Live adapter](../research/snowball/transport/openai_responses.py) · [Request and reply format](../research/snowball/transport/responses_wire.py) · [Archive verification](../research/snowball/transport/responses_archive.py)
+
+Set `api.background` to `true` for a role to save its provider response ID as soon as the creation stream reports it. The same Responses adapter retrieves that ID with GET and verifies the completed reply through its usual commit path. A single POST consumes one call. The accepted identity and retrieval events carry separate creation and retrieval request IDs. An unresolved attempt keeps its original debit and receipt trail. [Background readback](../research/snowball/transport/response_readback.py)
+
+For a Responses endpoint that delivers the terminal response on the original SSE connection, set `api.inline_stream` to `true`. The client records the creation ID, waits for a matching terminal event and verifies the original host reply. A disconnect preserves any recorded response ID for reconciliation. For a provider that uses a qualified response model ID, `api.reported_model` pins that ID explicitly. [Inline Responses reader](../research/snowball/transport/response_stream.py)
+
+At episode closure, an accepted `finish_task` can contribute the actor's own wording and uncertainty to the public archive. The original native input identifies the actor's source observation. A zero-control stop receipt and a subsequent observation at the same step confirm the stop. Request an exact episode ID at detail level to read that judgment within the same public task contract. It remains an attributed interpretation from the source scene. [Assessment provenance](../research/snowball/experience/assessment.py)
+
+The role contract binds each archived request to the model, effort, tier and context limits chosen at episode start. A process opening an existing API role requires reconciliation. The adapter sends its configuration on each call and rejects unexpected provider configuration updates. [Responses configuration updates](https://developers.openai.com/api/docs/guides/compaction)
+
+When a background response reaches `failed`, the Responses adapter checks its accepted response ID, parent, role settings and empty output against the native readback. A verified provider error code is archived with the original reservation and closes the chain. Partial results or an unverified identity require reconciliation. The ledger keeps unreported usage unknown. [Background failure verifier](../research/snowball/transport/responses_archive.py)
+
+Delivery records identify the last exact decision question and whether its text is new, retained, lost or stale. A later navigation entry may point to a different question. The delivery state marks that mismatch as stale. A response that reports compaction clears exact retention for earlier inputs. Compare consecutive attempt IDs and compaction before using an earlier image or question to explain a later action.
+
+Responses maps a Fast request to Priority and saves the requested and reported tiers. Codex CLI records its native thread ID and tier. The role's budget counts one submitted API request or one CLI invocation. Provider input and output tokens are distinct from that count. Cached input and reasoning tokens are included in their parent totals. [API settings](../research/snowball/transport/presets/models-openai.json) · [CLI settings](../research/snowball/transport/presets/models-codex.json)
+
+To use a Responses-compatible HTTPS endpoint, set `api.base_url` and `api.credential_env` in that role's settings. Use the exact model ID the provider reports, and select a tier it supports. Set `effort` to `null` for a model whose API accepts requests without a `reasoning` field. A draft inherits the model-specific compaction threshold only when one is defined for the selected model at the official endpoint. The endpoint must support the required structured output, images and response chaining. [Role settings](../research/snowball/transport/providers.py)
+
+The optional Chat Completions and Anthropic Messages backends submit the full public dialogue on each call by default. The encoder keeps every previous visible proposal and its host receipt in order, with their original images. It sends the current role contract separately. Each management transaction starts a fresh dialogue and uses the same episode allowance. The wire archive verifies the complete submitted history from per-turn deltas. Its hashes and response IDs establish what was sent and accepted locally. Provider context handling still depends on the selected endpoint and model. [Explicit-history client](../research/snowball/transport/explicit_history.py) · [Archive verifier](../research/snowball/transport/history_archive.py)
+
+Both backends require one visible schema-conforming response before accepting a tool. A timeout after reservation retains the charge and closes the dialogue. Input and output tokens are tallied by local dialogue and provider response ID. Anthropic's separately reported cache writes and reads count as input. Chat Completions reports cached input within its prompt total. [Transport tests](../research/tests/test_explicit_history_transports.py)
+
+For a Chat Completions endpoint that supports Server-Sent Events, set `api.inline_stream` to `true` on the role. The client records the first chunk's response ID before accepting a complete terminal reply. It archives the visible structured tool and reported usage once, using the same commit path as the JSON response. A broken or mixed stream leaves the original charge and any recorded identity available for reconciliation. The endpoint controls when the first chunk arrives. [Chat Completions stream reader](../research/snowball/transport/chat_stream.py)
+
+Chat Completions also supports an optional bound on repeated visual history. When a request exceeds the configured byte or image limit, the client removes complete older image packets in chronological order and marks the removal in their original messages. All text and new JPEGs remain in the request. Archived inputs keep their original images and record the last affected turn. The verifier excludes retired images from current actor visibility. [Chat Completions request builder](../research/snowball/transport/chat_wire.py)
+
+### Existing background Responses protocols
+
+The `deposit_coin` study uses the official Responses background transport with the default service tier. Its protocols have top-level `responses_background_timeout_seconds` or per-role `compact_threshold`, `max_output_tokens` and an optional `queue_recovery_seconds`. These options select the background implementation and retain its frozen request format. For new default HTTP requests, put compaction and output settings in the role's `api` object. [Background transport](../research/snowball/transport/background_responses.py) · [Role settings](../research/snowball/transport/providers.py)
+
+After a background response creation returns an ID, subsequent polls address that exact response. A protocol with queue recovery can replace one continuously queued response after confirmed cancellation and a separate call reservation. The ledger separates response creations, polling and cancellations. A missing response ID or unknown creation outcome pauses the episode for reconciliation. [Queue recovery tests](../research/tests/test_response_queue.py)
+
+## Terminal trajectory navigation
+
+Set `terminal_catalog_page` to `true` in an experiment protocol to include the first page of a terminal trajectory catalog when the complete catalog exceeds its page budget. The initial request includes only rows that fit in its text budget. The remaining rows stay available through the normal `read_trajectory` cursor. Catalog entries provide navigation. Publication still requires the corresponding evidence read. [Catalog packing](../research/snowball/interval_catalog.py)
+
+Set `terminal_body_return` to `true` to include a body measurement in the initial terminal learning request after a verified `finish_task`. The measurement gives each end effector's displacement in millimeters and shortest rotation in degrees relative to its registered start. Source IDs bind both observations, the start configuration, and the zero-control stop and confirmation. The task contract supplies any return tolerance, and source reads still govern publication. [Body return measurement](../research/snowball/experience/body_return.py)
+
+## Deployment prerequisites
+
+The checked-in simulator launcher expects RoboDojo, XPolicyLab, Isaac Sim, the native planner and assets in the deployment layout. It also expects the two local Python environments, a credential for the selected model transport, a frozen experiment protocol and a sealed or initial experience snapshot. [Reproduction guide](reproduction.md)
+
+- The [deployment settings](reproduction.md#configure-the-host-paths) resolve host paths for the launchers and coordinators. The episode runner archives the sources under paths relative to the deployment or the SnowBall checkout.
+- The coordinators expect a prepared experiment directory with `PROTOCOL.json`, `HARNESS.json`, layout manifests and referenced assets. They enforce the protocol's ports, GPU and budget.
+- Start with the [offline checks](../CONTRIBUTING.md#offline-checks) when working on code without that deployment. A device-specific run also needs the operator's control and safety setup for that device.

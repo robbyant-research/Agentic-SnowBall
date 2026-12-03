@@ -1,0 +1,66 @@
+name: Offline checks
+
+on: [push, pull_request]
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Verify the source manifest
+        run: |
+          sha256sum -c --quiet SOURCE_SHA256SUMS
+          python - <<'PY'
+          from hashlib import sha256
+          import json
+          from pathlib import Path
+          from subprocess import check_output
+
+          release = json.loads(Path('RELEASE.json').read_text())
+          assert release['source_manifest'] == 'SOURCE_SHA256SUMS'
+          manifest = Path(release['source_manifest']).read_bytes()
+          assert sha256(manifest).hexdigest() == release['source_manifest_sha256']
+          tracked = check_output(['git', 'ls-files', '-z', '--', 'configs', 'examples',
+                                  'pyproject.toml', 'research', 'run_research.sh']).split(b'\0')[:-1]
+          registered = [line[66:] for line in manifest.splitlines()]
+          assert sorted(registered) == sorted(tracked), 'Source manifest coverage differs from tracked files'
+          assert len(registered) == release['workspace_source_files']
+          PY
+      - name: Build and install the wheel
+        run: |
+          python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/wheels" .
+          wheel=$(find "$RUNNER_TEMP/wheels" -name 'snowball_robotics-*.whl' -type f -print -quit)
+          python -m pip install "${wheel}[test]"
+      - name: Run the installed commands outside the checkout
+        working-directory: ${{ runner.temp }}
+        run: |
+          snowball demo
+          printf '{}\n' > draft.json
+          snowball configure draft.json api.json
+          snowball configure draft.json cli.json --transport codex_cli
+          python -B - <<'PY'
+          from importlib.metadata import distribution
+          import json
+          from pathlib import Path
+
+          wheel = distribution('snowball-robotics')
+          assert wheel.read_text('top_level.txt').split() == ['snowball']
+          command, = [entry for entry in wheel.entry_points if entry.name == 'snowball']
+          assert command.value == 'snowball.cli:main'
+          api = json.loads(Path('api.json').read_text())
+          cli = json.loads(Path('cli.json').read_text())
+          assert api['model_transport'] == 'openai_responses'
+          assert cli['model_transport'] == 'codex_cli'
+          assert api['decision_learning'] is True
+          assert cli['decision_learning'] is True
+          assert api['manager']['service_tier'] == 'priority'
+          assert cli['manager']['service_tier'] == 'fast'
+          PY
+      - name: Run offline regression suite
+        env:
+          PYTHONPATH: research
+        run: |
+          python -B -m pytest -q research/tests

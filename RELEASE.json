@@ -1,0 +1,852 @@
+{
+  "source_version": "v5-snowball-open-source-candidate",
+  "workspace_source_files": 316,
+  "source_manifest": "SOURCE_SHA256SUMS",
+  "source_manifest_sha256": "84812e691905e666cce7cd0fe697bf2988e39d7471493e24c54407d8750705ec",
+  "scope": "API-first role composition with an optional CLI and additional API transports",
+  "runtime": "RoboDojo / XPolicyLab, Isaac Sim 5.1, role-specific model transport",
+  "parent_source_commit": "390c717d5bdd0ed453060e9cb3ff498720059d03",
+  "process_score_protocol": "robodojo_official_executed_prefix_v1",
+  "validation": {
+    "parent_operator_refactor": {
+      "full_offline_suite": {
+        "baseline_tests": 821,
+        "candidate_tests": 821,
+        "known_errors": 54,
+        "same_failing_test_identities_and_error_classes": true
+      },
+      "fixed_input_differential_replay": {
+        "rounds": 3,
+        "scenarios": 8,
+        "matching_artifacts": 155
+      }
+    },
+    "offline_api_and_coordinator_regressions": 120,
+    "official_api_synthetic_calls": {
+      "primary": 2,
+      "manager": 1
+    },
+    "optional_relative_depth_and_wrist_regressions": 26,
+    "optional_relative_depth_evidence": {
+      "scope": "Within-frame estimates on original sealed public RGB and aligned sensor sample labels",
+      "frames": 10,
+      "correct_ordered_pairs": 27,
+      "evaluated_pairs": 33
+    },
+    "audited_api_release_regressions": 140,
+    "audited_official_provider_receipts": 3,
+    "integration_candidate": {
+      "targeted_offline_tests": 155,
+      "clean_install_smoke_tests": 107,
+      "synthetic_request_and_reply_replay": 3,
+      "installed_offline_snapshot_example": "PASS",
+      "formal_release_source": "1b4dcdff5518710491d4c9e59dcd1b1a2cfbf1c6",
+      "scope": "Offline compatibility and evidence checks. The candidate awaits its live task comparison."
+    },
+    "frozen_role_binding": {
+      "targeted_offline_tests": 156,
+      "clean_install_smoke_tests": 108,
+      "full_discovery": {
+        "candidate_tests": 845,
+        "prior_error_tests": 55,
+        "new_error_tests": 0
+      },
+      "official_metadata_readback": {
+        "response_ids": 3,
+        "new_generation_calls": 0,
+        "primary": "medium/default",
+        "manager": "xhigh/fast"
+      }
+    },
+    "public_protocol_authoring": {
+      "targeted_offline_tests": 157,
+      "clean_install_smoke_tests": 109,
+      "full_discovery": {
+        "candidate_tests": 846,
+        "prior_error_tests": 55,
+        "new_error_tests": 0
+      },
+      "uses_api_for_new_templates_and_preserves_implicit_cli_for_existing_protocols": true
+    },
+    "installed_workflow": {
+      "python": "3.11",
+      "wheel_example_outside_checkout": "PASS",
+      "wheel_api_and_cli_presets_outside_checkout": "PASS",
+      "offline_smoke_tests": 116
+    },
+    "portable_deployment_paths": {
+      "baseline_commit": "74103cce5ca49ab74f58dcec04a4b96c60f96285",
+      "offline_smoke_tests": 118,
+      "full_suite": {
+        "baseline_tests": 848,
+        "candidate_tests": 850,
+        "known_errors": 54,
+        "same_failure_identities": true
+      },
+      "motion_source_hashes_match": true,
+      "relocated_launcher_and_source_archive_fixture": "PASS"
+    },
+    "snowball_namespace": {
+      "package": "snowball",
+      "baseline_commit": "4dfe03cdabe0915b3e75d1b24bc49850dc25737b",
+      "full_suite": {
+        "tests_each": 850,
+        "same_historical_errors": 54,
+        "new_errors": 0
+      },
+      "scope": "Offline runtime and archived test comparisons with the SnowBall RoboDojo adapter"
+    },
+    "portable_test_suite": {
+      "baseline_commit": "cdd3209c8903ae78126d522c40a312d65ee0a39c",
+      "clean_checkout_on_wheel_test_dependencies": {
+        "discovered": 665,
+        "passed": 568,
+        "skipped": 97
+      },
+      "reference_adapter_and_available_archived_inputs": {
+        "discovered": 851,
+        "passed": 813,
+        "skipped": 38
+      },
+      "wheel_demo_and_both_model_presets_outside_checkout": "PASS",
+      "runtime_source_files_changed": 0
+    },
+    "rgb_relative_depth_profile": {
+      "scope": "RGB-only host tool on sealed natural camera queries. Aligned sensor data is used for offline comparison.",
+      "fresh_checkout": {
+        "passed": 570,
+        "skipped": 97
+      },
+      "isolated_reference_adapter": {
+        "passed": 817,
+        "skipped": 38
+      },
+      "original_perception_tool_schemas_match": true,
+      "held_out_tasks": 29,
+      "held_out_frames": 58,
+      "held_out_correct_ordered_pairs": 221,
+      "held_out_evaluated_pairs": 252,
+      "real_task_effect": "unmeasured"
+    },
+    "api_and_rgb_preview": {
+      "clean_checkout": {
+        "passed": 581,
+        "skipped": 97
+      },
+      "reference_adapter": {
+        "passed": 828,
+        "skipped": 38
+      },
+      "scope": "Combined offline compatibility for the optional API response readback and RGB relative depth profile."
+    },
+    "responses_model_profiles": {
+      "pinned_live_smoke_model": "gpt-4.1-mini-2025-04-14",
+      "live_smoke": {
+        "primary_requests": 2,
+        "manager_requests": 1,
+        "reported_tokens": 2358
+      },
+      "sealed_historical_requests_reconstructed": 12,
+      "clean_checkout": {
+        "passed": 583,
+        "skipped": 97
+      },
+      "reference_adapter": {
+        "passed": 830,
+        "skipped": 38
+      },
+      "scope": "Alternative model request and receipt audit on a synthetic image. No simulator execution."
+    },
+    "receipt_command_schedule": {
+      "parent_commit": "ad571a0af10b1749cc282effd332dfd6603982e4",
+      "clean_checkout": {
+        "passed": 598,
+        "skipped": 97
+      },
+      "reference_adapter": {
+        "passed": 845,
+        "skipped": 38
+      },
+      "sealed_nonzero_receipts_replayed": 339,
+      "confirmed_control_targets": 6604,
+      "verified_gripper_phase_schedules": 95,
+      "scope": "Confirmation and delivery of public command schedules. Task and total model cost effects await live comparison."
+    },
+    "receipt_bound_planner_feedback": {
+      "parent_commit": "75f232d9a28f604c67aafa10c455e0a0e5aa9275",
+      "clean_checkout": {
+        "passed": 601,
+        "skipped": 97
+      },
+      "reference_adapter": {
+        "passed": 848,
+        "skipped": 38
+      },
+      "sealed_api_episodes": 8,
+      "exact_native_feedback_events_linked": 94,
+      "linked_positive_receipts": 53,
+      "fits_existing_manager_read_limit": 46,
+      "reference_conveyor_episode_feedback_events_linked": 3,
+      "scope": "Public native input and same-start physical receipt replay. No generated decisions or historical success labels. Live reuse and net cost effects remain unmeasured."
+    },
+    "fixed_rgb_screen_direction": {
+      "parent_commit": "6dd3a20f5bdb88290d5bdf1ab86376b5f94df953",
+      "clean_checkout": {
+        "passed": 603,
+        "skipped": 97
+      },
+      "reference_adapter": {
+        "passed": 850,
+        "skipped": 38
+      },
+      "sealed_runs_replayed": 61,
+      "held_out_actions": 282,
+      "eligible_rgb_training_intervals": 143,
+      "supported_predictions": 64,
+      "supported_projection_within_30_degrees": 64,
+      "supported_with_rgb_motion_witness": 30,
+      "rgb_motion_within_30_degrees": 28,
+      "scope": "Verified public motion archive, SQLite handoff and optional policy query. Calibration was used only to score frozen predictions. No new live actions."
+    },
+    "cached_plan_receipt_provenance": {
+      "parent_commit": "7ff39a23f346ce441627243739b0b6e0fe42919f",
+      "clean_checkout": {
+        "passed": 606,
+        "skipped": 97
+      },
+      "reference_adapter": {
+        "passed": 853,
+        "skipped": 38
+      },
+      "sealed_runs": 18,
+      "complete_single_receipt_reads_replayed": 656,
+      "cache_lineages_restored": 78,
+      "historical_manager_reads_replayed": 135,
+      "historical_reads_receiving_restored_links": 16,
+      "scope": "Restores recorded proposal and approval lineage in selected reads. No new native model turns or robot controls. Net cost and task transfer require a live measured comparison."
+    },
+    "explicit_history_api": {
+      "parent_commit": "77daad61f12e8da4114f810ea0957f18ce1efd26",
+      "clean_checkout": {
+        "passed": 614,
+        "skipped": 97
+      },
+      "reference_adapter": {
+        "passed": 861,
+        "skipped": 38
+      },
+      "legacy_configuration_packs_identical": 5,
+      "public_responses_archives_verified": 875,
+      "chat_completions_synthetic": {
+        "primary_calls": 2,
+        "manager_calls": 1,
+        "reported_tokens": 2007
+      },
+      "anthropic_messages_validation": "Offline structured reply, role, history and accounting fixtures",
+      "scope": "Two optional API transports. The production path and frozen experiments keep their existing protocol."
+    },
+    "actor_continuation_archive": {
+      "parent_commit": "597dca127eb45cf19e12a4e8e5ff0a21e738eac8",
+      "clean_checkout": {
+        "passed": 617,
+        "skipped": 97
+      },
+      "reference_adapter": {
+        "passed": 864,
+        "skipped": 38
+      },
+      "sealed_public_runs_replayed": 16,
+      "original_author_records": 718,
+      "linked_future_motion": 715,
+      "exact_first_post_authorship": 666,
+      "same_native_first_receipt_corrections": 17,
+      "natural_lookup_replay": {
+        "packets_checked": 15,
+        "continuations_fit_frozen_packets": 13,
+        "continuations_in_normal_lookup": 13
+      },
+      "scope": "Opt-in public evidence capture and normal actor and management reads. No new generation or execution in the archived-data replay."
+    },
+    "inline_responses": {
+      "parent_commit": "162cc1145ad23f05534bf6001cdab2bb0e5960c7",
+      "clean_checkout": {
+        "passed": 622,
+        "skipped": 97
+      },
+      "reference_adapter": {
+        "passed": 869,
+        "skipped": 38
+      },
+      "legacy_public_responses_archives_verified": 875,
+      "actual_loopback_post_stream_checks": 1,
+      "scope": "Optional same-connection streaming with durable acceptance and terminal proof. Transport and archival checks contain zero external model requests."
+    },
+    "public_prefix_boundary": {
+      "parent_commit": "979153e87f564a34bf9730f8a7a07f67d54a0aff",
+      "clean_checkout": {
+        "passed": 624,
+        "skipped": 97
+      },
+      "reference_adapter": {
+        "passed": 871,
+        "skipped": 38
+      },
+      "sealed_public_prefixes": 3,
+      "recorded_commands_verified": 524,
+      "new_simulator_controls": 0,
+      "scope": "Replay preparation reads public command evidence through the selected observation and follows the actual linked same-state recapture."
+    },
+    "public_motion_diagnostic": {
+      "reference_suite_passed": 871,
+      "reference_suite_skipped": 38,
+      "purpose": "Independent public proposal replay; zero new model inference and no experience publication.",
+      "clean_suite_passed": 624,
+      "public_prefix_controls": [
+        74,
+        64
+      ],
+      "observed_replica_depth_differences": true,
+      "proposal_controls": 0
+    },
+    "live_public_motion_comparison": {
+      "reference_passed": 871,
+      "reference_skipped": 38,
+      "source_case": 8,
+      "replayed_controls": 74,
+      "gateway_confirmed_replies": 2,
+      "same_naturally_selected_historical_witness": true,
+      "new_proposal_controls": 0,
+      "scope": "Frozen simulator observation and matched public request context with preassigned admission."
+    },
+    "inline_chat_completions": {
+      "parent_commit": "8937c229dba78bfc15bc6e0c4ba493d7d9b31fdc",
+      "clean_checkout": {
+        "passed": 629,
+        "skipped": 97
+      },
+      "reference_adapter": {
+        "passed": 876,
+        "skipped": 38
+      },
+      "synthetic_gateway": {
+        "accepted_structured_turns": 2,
+        "reported_input_plus_output": 360
+      },
+      "scope": "Opt-in SSE parsing and durable identity before a verified visible terminal tool. Older request encodings stay in their existing modes.",
+      "existing_protocol_configurations_byte_identical": 5
+    },
+    "terminal_initial_catalog_page": {
+      "parent_source_commit": "b723a79535d1517450029094e12902d66d1939ab",
+      "scope": "Optional bounded navigation at the existing terminal frontier. Original evidence and publication validators remain in place.",
+      "focused_tests": {
+        "passed": 10,
+        "skipped": 1
+      }
+    },
+    "bounded_chat_history": {
+      "parent_source_commit": "cd920ae07144f2300f5d1ae764330b80c53cfca6",
+      "clean_checkout": {
+        "passed": 634,
+        "skipped": 97
+      },
+      "reference_adapter": {
+        "passed": 881,
+        "skipped": 38
+      },
+      "archived_request_replay": {
+        "policy": 497,
+        "manager": 100,
+        "max_request_bytes": 1000000
+      },
+      "scope": "Opt-in image history limit with complete public text, newly supplied JPEGs, and verified archive replay.",
+      "verified_actor_completion_assessment": true
+    },
+    "chat_manager_evidence_page_bound": {
+      "parent_source_commit": "c32e51d",
+      "scope": "A smaller opt-in manager RGB page cap preserves ordered whole-source groups and their original scope and references.",
+      "reference_adapter": {
+        "passed": 883,
+        "skipped": 38
+      }
+    },
+    "public_source_archive": {
+      "parent_source_commit": "270d59d570231cba97c9f4dffeeffd3ec5ff6cd2",
+      "clean_checkout": {
+        "passed": 638,
+        "skipped": 97
+      },
+      "reference_adapter": {
+        "passed": 885,
+        "skipped": 38
+      },
+      "archived_native_reads": {
+        "exact_model_visible_replies": 18,
+        "accepted": 17,
+        "rejected": 1,
+        "source_members": [
+          120,
+          234
+        ]
+      },
+      "normal_case_query": "All three archived stage packets match the historical native input",
+      "zero_call_startup": {
+        "verified_seeds": 2,
+        "manager_calls": 0
+      },
+      "boundaries": "Optional archive path for exact public task, physical scope and seed. No new live task efficacy data."
+    },
+    "receiving_execution_scope": {
+      "parent_source_commit": "015c14fb772643c36ac1486a0942e9877b26367e",
+      "clean_checkout": {
+        "passed": 640,
+        "skipped": 97
+      },
+      "reference_adapter": {
+        "passed": 887,
+        "skipped": 38
+      },
+      "public_receipt_replays": [
+        {
+          "task": "hang_mugs",
+          "layout": 0,
+          "recorded_controls": 64,
+          "checked_boundaries": 4
+        },
+        {
+          "task": "hang_mugs",
+          "layout": 6,
+          "recorded_controls": 74,
+          "checked_boundaries": 4
+        }
+      ],
+      "verified_inherited_libraries": 2,
+      "scoring_disabled_synthetic_adapter_sequences": 1024,
+      "boundaries": "Optional historical reads for exact frozen receipt replay scopes. No new model calls or trial outcomes."
+    },
+    "matched_public_witness_reads": {
+      "parent_source_commit": "eea9bcef312b22cb9dd033d437a38e92564c7787",
+      "old_native_results_reproduced": 17,
+      "intentional_single_receipt_alias_resolution": 1,
+      "gateway_valid_receipt_selection_pair": 2,
+      "gateway_followup_proposal_pair": 2,
+      "all_gateway_reported_input_plus_output_tokens": 118428,
+      "boundary": "Optional historical read authorization plus a diagnostic for matching a native proposal to public measurements."
+    },
+    "chat_reported_model_aliases": {
+      "parent_source_commit": "76789055133e7b4252136d28218b770c6b3c3f82",
+      "public_native_query_offline_rechecked": true,
+      "clean_checkout": {
+        "passed": 647,
+        "skipped": 97
+      },
+      "reference_adapter": {
+        "passed": 894,
+        "skipped": 38
+      },
+      "scope": "Opt-in explicit model-name spellings for Chat, with preserved provider spelling and stable stream identity."
+    },
+    "deferred_archived_observation": {
+      "parent_source_commit": "950b46ec62f190f650f29941dfbdf74f94993eda",
+      "clean_checkout": {
+        "passed": 660,
+        "skipped": 97
+      },
+      "reference_adapter": {
+        "passed": 907,
+        "skipped": 38
+      },
+      "sealed_questions_replayed": 7,
+      "unchanged_inline_observations": 5,
+      "deferred_observations_reopened": 1,
+      "retained_no_match": 1,
+      "original_replay_regular_bytes": 5677,
+      "with_navigation_bytes": 5883,
+      "continuation_reply_bytes": 1017,
+      "scope": "Deterministic reader and authority compatibility on a separate sealed archive. No new model calls or physical controls."
+    },
+    "automatic_original_observation_continuation": {
+      "parent_source_commit": "d0528f6defc97ae223ef10e48a98ac7ae7b068c7",
+      "clean_checkout": {
+        "passed": 660,
+        "skipped": 97
+      },
+      "reference_adapter": {
+        "passed": 907,
+        "skipped": 38
+      },
+      "original_questions_replayed": 3,
+      "compact_offer_added_bytes": 79,
+      "observations_under_original_recorded_scope": 0,
+      "continuations_under_matching_historical_fixture_scope": 3,
+      "qualification": "Uses the original native knowledge answers. The matched legacy scope is a controlled fixture. Physical applicability and end-to-end savings require held-out trials."
+    },
+    "empty_library_preparation": {
+      "scope": "Optional cold-start preparation from a verified reset, body configuration and public task contract",
+      "new_model_calls": 0,
+      "archived_preparation_packets_matched_except_material_version": 3,
+      "nonempty_history_inputs_kept_on_normal_preparation": 9,
+      "offline_regressions_passed": 663,
+      "reference_regressions_passed": 910
+    },
+    "public_witness_attribution": {
+      "scope": "Optional declarations for complete retained public source archive witnesses",
+      "archived_legacy_declared_use_verified_controls": 41,
+      "sealed_pair_first_source_page_retained_native_action_windows": 70,
+      "new_model_requests": 0,
+      "unchanged_execution_contract": true,
+      "offline_regressions_passed": 669,
+      "reference_regressions_passed": 917
+    },
+    "responses_transport_boundaries": {
+      "scope": "Shared Responses wire encoding, live chain ownership, and archive-only verification",
+      "comparison_commit": "9be60af9c59ddabfdd4ee96327144bf86521d657",
+      "sealed_episodes": 8,
+      "archived_requests_and_host_commits_matched": 875,
+      "synthetic_request_classifications_matched": 4,
+      "offline_regressions_passed": 669,
+      "reference_regressions_passed": 917,
+      "unchanged_execution_contract": true,
+      "new_model_calls": 0
+    },
+    "native_actor_case_archive": {
+      "scope": "Opt-in original observations after a direct empty case search, with exact native decision attribution",
+      "comparison_commit": "303f45999b77bb3398bf8297debb60235694a6ba",
+      "original_natural_case_questions_replayed": 7,
+      "source_observations_in_offline_reply": 7,
+      "same_underlying_no_match_answer": 7,
+      "clear_applicability_counterexamples": 2,
+      "same_execution_contract": true,
+      "offline_regressions_passed": 669,
+      "reference_regressions_passed": 917,
+      "outcome_effect": "unmeasured"
+    },
+    "verified_responses_background_failure": {
+      "parent_source_commit": "aad6177c76826233aec8ef390cf21cbf8f93c32d",
+      "replay": {
+        "formal_sealed_episodes": 8,
+        "archived_sync_requests": 875,
+        "archived_background_requests": 13,
+        "counted_attempts_for_accepted_failure": 1,
+        "missing_native_tokens": null
+      },
+      "reference_pytest": {
+        "passed": 921,
+        "skipped": 38,
+        "subtests_passed": 237
+      },
+      "isolated_pytest": {
+        "passed": 673,
+        "skipped": 97,
+        "subtests_passed": 185
+      },
+      "installed_api_and_cli_commands_verified": true
+    },
+    "exact_next_knowledge": {
+      "parent_source_commit": "474b07d4e2a652956e6e71baaf655cba6a858ba1",
+      "fixture": "Recorded automatic reply with replayed exact read at the same public source frontier and knowledge snapshot",
+      "complete_target_matched_manual_statement_and_qualifiers": true,
+      "recorded_search_payload_bytes": 5762,
+      "replayed_exact_payload_bytes": 4935,
+      "new_controller_requests": 0,
+      "new_simulator_controls": 0,
+      "reference_pytest": {
+        "passed": 924,
+        "skipped": 38,
+        "subtests_passed": 240
+      },
+      "isolated_pytest": {
+        "passed": 676,
+        "skipped": 97,
+        "subtests_passed": 188
+      }
+    },
+    "management_tool_execution": {
+      "parent_source_commit": "c92e68a5a5ed247c65ba7b7d101cac5a25253f9e",
+      "captured_choice_replay": {
+        "accepted_manager_choices": 10,
+        "matching_host_inputs": 10,
+        "matching_public_events": 15,
+        "matching_cases": 3,
+        "matching_knowledge": 1,
+        "new_model_requests": 0,
+        "new_simulator_controls": 0
+      },
+      "standalone_pytest": {
+        "passed": 682,
+        "skipped": 91,
+        "subtests_passed": 188
+      },
+      "reference_adapter_pytest": {
+        "passed": 924,
+        "skipped": 38,
+        "subtests_passed": 240
+      }
+    },
+    "optional_sealed_public_assessment_recovery": {
+      "scope": "Offline recovery into a distinct snapshot through an explicitly selected command option",
+      "archived_api_episodes_replayed": 8,
+      "public_assessments_replayed": 2,
+      "recovered_snapshot_sha256": "d75f71f2fc4ee6e4b8d920b4fb12cdd45726f07d79427db314aa274582fdbcf2",
+      "installed_package_files_verified": 154,
+      "default_transport": "openai_responses",
+      "explicit_transport": "codex_cli",
+      "new_native_requests": 0,
+      "new_physics_controls": 0
+    },
+    "native_context_retention": {
+      "reference_tests_passed": 926,
+      "reference_tests_skipped": 38,
+      "reference_subtests_passed": 243,
+      "sealed_native_inputs_checked": 110,
+      "matching_statement_checks": 7042,
+      "scope": "Shared native-session verification. The default provider requests and image attachments retain their existing behavior."
+    },
+    "publication_rgb_diagnostic": {
+      "offending_observation_is_named": true,
+      "reference_tests_passed": 926,
+      "reference_tests_skipped": 38,
+      "reference_subtests_passed": 243,
+      "installed_diagnostic_regression": "PASS",
+      "new_native_requests": 0,
+      "new_robot_controls": 0
+    },
+    "separate_surface_inspection_detail": {
+      "default_enabled": false,
+      "reference_tests_passed": 927,
+      "reference_tests_skipped": 38,
+      "sealed_public_read_fixture_bytes": 16817,
+      "sealed_public_read_fixture_jpegs": 2,
+      "unchanged_default_read_tool": true
+    },
+    "optional_rgb_action_directions": {
+      "scope": "Fixed-camera RGB direction queries and recovery from confirmed public actions.",
+      "comparison_commit": "3d4cf130e2ada66e395005b132ae77f1c731ce19",
+      "tested_source_commit": "542163b2b6411535d9ef6819ddf155e797014470",
+      "adapter_tests_passed": 934,
+      "adapter_tests_skipped": 38,
+      "previous_test_statuses_preserved": true,
+      "unchanged_local_execution_sources": 11,
+      "forward_predictions_and_abstentions_unchanged": 1974,
+      "sealed_sources_recovered": 41,
+      "previous_motion_samples_preserved": 137,
+      "additional_reverse_tracked_samples": 16,
+      "installed_transport_default": "openai_responses",
+      "installed_cli_opt_in": "codex_cli",
+      "new_native_requests": 0,
+      "new_robot_controls": 0
+    },
+    "offline_manager_request_audit": {
+      "scope": "Verify native tool choices, public results, and publication linkage without executing tools.",
+      "comparison_commit": "c9041cc25272c7d4c7822799bb6eedddb3c9347f",
+      "adapter_tests_passed": 940,
+      "adapter_tests_skipped": 38,
+      "adapter_subtests_passed": 243,
+      "previous_test_statuses_preserved": true,
+      "real_archive_verification": {
+        "openai_responses": {
+          "requests": 18,
+          "native_turns": 345,
+          "confirmed_publications": 18
+        },
+        "codex_cli": {
+          "requests": 2,
+          "native_turns": 10,
+          "confirmed_publications": 1
+        },
+        "chat_completions": {
+          "requests": 1,
+          "native_turns": 10,
+          "confirmed_publications": 1
+        }
+      },
+      "anthropic_messages_verification": "Offline transport fixture",
+      "new_native_requests": 0,
+      "new_robot_controls": 0
+    },
+    "cli_relative_run_path": {
+      "full_offline_suite": {
+        "passed": 941,
+        "skipped": 38,
+        "subtests_passed": 243
+      },
+      "subprocess_regression": "One native turn from a relative run path, with its image archive and reply.",
+      "scope": "Resolve the experiment root relative to the host before the native process changes into its workspace."
+    },
+    "receipt_author_provenance_priority": {
+      "full_offline_suite": {
+        "passed": 942,
+        "skipped": 38,
+        "subtests_passed": 243
+      },
+      "historical_native_reads_replayed": 17,
+      "verified_reference_count_before": 21,
+      "verified_reference_count_after": 28,
+      "scope": "Read the same complete selected records and original images. Spend optional response bytes on verified approval and proposal IDs before command schedules."
+    },
+    "native_streaming_chat_completions": {
+      "composition_source": "b5f202b18f58657ce11b5c6ff393cd0fe460e8c9",
+      "scope": "Optional native Chat functions with a verified SSE terminal boundary. Empty continuation IDs keep the established function ID."
+    },
+    "archived_manager_argument_rejection": {
+      "reference_regressions_passed": 950,
+      "reference_regressions_skipped": 38,
+      "unchanged_verified_requests": 21,
+      "restored_gateway_turns": 16,
+      "restored_reported_input_output_tokens": 753279,
+      "model_requests": 0,
+      "controls": 0
+    },
+    "native_empty_evidence_selectors": {
+      "tested_source_commit": "4d584b0b931fd10125a0fb8de3750c72d17bc838",
+      "reference_tests_passed": 951,
+      "reference_tests_skipped": 38,
+      "archived_native_reads_replayed": 22
+    },
+    "native_trajectory_directory_defaults": {
+      "tested_source_commit": "30ea35ef34cf48856e4f708ad1fe09e3f4a122d5",
+      "reference_suite": {
+        "passed": 951,
+        "skipped": 38,
+        "subtests_passed": 255
+      },
+      "portable_suite": {
+        "passed": 703,
+        "skipped": 97,
+        "subtests_passed": 203
+      },
+      "recorded_directory_calls_reconstructed": 6,
+      "valid_directory_reads_restored": 5,
+      "invalid_range_still_rejected": 1,
+      "model_requests_for_comparison": 0,
+      "robot_controls_for_comparison": 0
+    },
+    "manager_evidence_image_limit": {
+      "reference_tests": {
+        "passed": 952,
+        "skipped": 38,
+        "subtests_passed": 255
+      },
+      "portable_tests": {
+        "passed": 704,
+        "skipped": 97,
+        "subtests_passed": 203
+      },
+      "default_schema_variants_byte_equivalent": 16,
+      "default_instructions_byte_equivalent": true,
+      "configured_limit_only_changes_visible_budget_text": true,
+      "verified_wheel_install_and_demo": true,
+      "native_choice_pair": {
+        "manager_calls": 2,
+        "same_oversized_selector": true,
+        "controls": 0,
+        "reported_input_plus_output_tokens": 19702
+      }
+    },
+    "chat_host_json_byte_limit": {
+      "reference_tests": {
+        "passed": 955,
+        "skipped": 38,
+        "subtests_passed": 255
+      },
+      "portable_tests": {
+        "passed": 707,
+        "skipped": 97,
+        "subtests_passed": 203
+      },
+      "archived_committed_requests_unchanged": 93,
+      "archived_endpoint_admission": {
+        "original_request_bytes": 1017294,
+        "submitted_request_bytes": 995623,
+        "current_original_jpegs": 3,
+        "provider_http_status": 200,
+        "matches_exact_reconstructed_wire": true
+      },
+      "independent_under_limit_gateway_failure_preserved": {
+        "request_bytes": 758798,
+        "provider_http_status": 502
+      }
+    },
+    "terminal_body_return": {
+      "enabled_by_default": false,
+      "sealed_completion_measurements_matched": 19,
+      "installed_wheel_api_and_cli": true,
+      "reference_tests": {
+        "passed": 957,
+        "skipped": 38,
+        "subtests_passed": 257
+      },
+      "portable_tests": {
+        "passed": 709,
+        "skipped": 97,
+        "subtests_passed": 205
+      },
+      "paired_model_checks": {
+        "sealed_cases": 2,
+        "precise_measurements_reported_in_all_conditions": true,
+        "raw_observations": {
+          "manager_calls": 4,
+          "reported_tokens": 9693
+        },
+        "precomputed_displacement": {
+          "manager_calls": 2,
+          "reported_tokens": 3166
+        },
+        "robot_controls": 0,
+        "scope": "Archived body measurements only. Full-episode outcomes and operating costs remain unmeasured."
+      }
+    },
+    "optional_local_surface_plane": {
+      "request_option": "inspect_surface.fit_local_planes",
+      "request_option_default": false,
+      "verified_public_depth_samples": 901,
+      "sealed_scene_records": 36,
+      "installed_wheel_reproduced_all_samples": true,
+      "installed_wheel_api_and_cli": true,
+      "reference_tests": {
+        "passed": 964,
+        "skipped": 38,
+        "subtests_passed": 257
+      },
+      "portable_tests": {
+        "passed": 715,
+        "skipped": 97,
+        "subtests_passed": 205
+      },
+      "motion_and_efficiency_benefit": "unverified"
+    },
+    "experience_read_boundaries": {
+      "reference_tests": {
+        "passed": 964,
+        "skipped": 38,
+        "subtests_passed": 257
+      },
+      "portable_tests": {
+        "passed": 715,
+        "skipped": 97,
+        "subtests_passed": 205
+      },
+      "reference_test_identities_and_outcomes_equal_to_parent": true,
+      "manager_tool_schema_variants_byte_equivalent": 16,
+      "actor_tool_contracts_and_reader_signature_unchanged": true,
+      "sealed_terminal_publication_replay": {
+        "tools": 46,
+        "original_image_attachments": 106,
+        "publication_tables": 10,
+        "read_sources_and_permissions_unchanged": true,
+        "new_model_calls": 0,
+        "new_robot_controls": 0
+      }
+    }
+  },
+  "process_score_enabled_by_default": true,
+  "official_scoring_reference": "https://github.com/RoboDojo-Benchmark/RoboDojo/blob/09bd5f5e762b949f5858ece31347ce62057b3a5e/src/eval_client/eval_env.py#L771-L815",
+  "upstream_compatibility_base": "96c0e4d8ba1decf6c955b506b641eff91d4cd603",
+  "deployment_reference": {
+    "task": "deposit_coin",
+    "transport": "openai_responses",
+    "memory_design": "case_and_knowledge",
+    "runtime_source_version": "snowball-responses-20261115.6-queue-retry",
+    "sealed_episodes": 22,
+    "successful_episodes": 10
+  }
+}

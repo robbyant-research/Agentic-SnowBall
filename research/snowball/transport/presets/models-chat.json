@@ -1,0 +1,9 @@
+{
+  "model_transport": "chat_completions",
+  "primary": {
+    "calls_per_episode": 150
+  },
+  "manager": {
+    "calls_per_episode": 100
+  }
+}
