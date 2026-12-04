@@ -7,11 +7,11 @@
   <sup>†</sup>Corresponding author</sub>
 </p>
 
-<p align="center"><a href="assets/snowball-paper.pdf"><b>Paper (PDF)</b></a> · <a href="assets/snowball-demo.mp4"><b>Demo video</b></a> · <a href="#quickstart"><b>Quickstart</b></a> · <a href="docs/reproduction.md"><b>Reproduction guide</b></a></p>
+<p align="center"><a href="https://robbyant-research.github.io/Agentic-SnowBall/"><b>Project Page</b></a> · <a href="https://arxiv.org/abs/2612.05284"><b>Paper</b></a> · <a href="assets/snowball-demo.mp4"><b>Demo video</b></a> · <a href="#quickstart"><b>Quickstart</b></a> · <a href="docs/reproduction.md"><b>Reproduction guide</b></a></p>
 
 How can a past attempt guide a robot’s next move? SnowBall lets a frozen vision-language model (VLM) consult earlier robot executions. A memory agent records what the robot tried, under which conditions, and what actually happened. The next episode can inspect those cases, take fresh measurements, and adapt its actions.
 
-[![SnowBall overview from Figure 1 of the paper. Robot actions and observations feed an experience library of raw evidence, conditional cases, and reusable knowledge.](assets/paper-overview.png)](assets/snowball-paper.pdf)
+[![SnowBall overview from Figure 1 of the paper. Robot actions and observations feed an experience library of raw evidence, conditional cases, and reusable knowledge.](assets/paper-overview.png)](https://arxiv.org/abs/2612.05284)
 
 ## How it works
 
@@ -21,7 +21,7 @@ Consider a robot making toast. An earlier tilted press lowered the lever. On a l
 2. **Consult an earlier case.** The VLM can retrieve a previous press, inspect its camera views, or ask the memory agent to compare contact. In the later successful press, the robot checks the lever again after withdrawing its gripper.
 3. **Revise the library.** The memory agent records both outcomes with their contact conditions. The reusable check is to verify that the lever stays down after the gripper clears. Later episodes can retrieve the check and follow its links back to the observations.
 
-The paper reports **56.50%** mean success across five RoboDojo dimensions. In a separate four-task evaluation on held-out layouts, a fixed experience library raised task-averaged success from **27.3% to 35.5%**. See Figure 2 for the method and Appendix D for the toast trace. [Full paper](assets/snowball-paper.pdf)
+The paper reports **56.50%** mean success across five RoboDojo dimensions. In a separate four-task evaluation on held-out layouts, a fixed experience library raised task-averaged success from **27.3% to 35.5%**. See Figure 2 for the method and Appendix D for the toast trace. [Full paper](https://arxiv.org/abs/2612.05284)
 
 ## Quickstart
 
@@ -71,12 +71,15 @@ Full simulator runs use Linux, Isaac Sim 5.1 and the SnowBall-compatible RoboDoj
 ## Citation
 
 ```bibtex
-@misc{lou2026snowball,
-  title  = {Robots Should Not Start Over},
-  author = {Lou, Zeyu and Zeng, Yanhong and Yu, Shaohan and Wang, Yong and Li, Ken and
-            Wei, Jiazhe and Tan, Wende and Shen, Yujun and Cao, Yukang and Si, Chenyang},
-  year   = {2026},
-  url    = {https://github.com/robbyant-research/Agentic-SnowBall}
+@misc{lou2026robotsstart,
+  title         = {Robots Should Not Start Over},
+  author        = {Zeyu Lou and Yanhong Zeng and Shaohan Yu and Yong Wang and Ken Li and
+                   Jiazhe Wei and Wende Tan and Yujun Shen and Yukang Cao and Chenyang Si},
+  year          = {2026},
+  eprint        = {2612.05284},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.RO},
+  url           = {https://arxiv.org/abs/2612.05284}
 }
 ```
 
