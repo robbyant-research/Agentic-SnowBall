@@ -16,8 +16,7 @@
 <header class="mast">
   <div class="wrap mast-inner">
     <a class="wordmark" href="#top" aria-label="SnowBall home"><span class="mark" aria-hidden="true"><span class="mark-travel"><span class="mark-snowball"></span></span></span>SnowBall</a>
-    <nav aria-label="On this page"><a href="#demo">Demo</a><a href="#method">Method</a><a href="#examples">Examples</a><a href="#results">Results</a></nav>
-    <a class="button outline mast-paper" href="assets/snowball-paper.pdf">Paper <span aria-hidden="true">PDF</span></a>
+    <nav aria-label="On this page"><a href="#method">Method</a><a href="#examples">Examples</a><a href="#results">Results</a></nav>
   </div>
 </header>
 <main class="wrap" id="main">
@@ -26,10 +25,11 @@
     <p class="dek">SnowBall turns robot executions into reusable experience for a frozen vision-language model.</p>
     <p class="authors">Zeyu Lou<sup>1,2</sup>, Yanhong Zeng<sup>2</sup>, Shaohan Yu<sup>1</sup>, Yong Wang<sup>2,3</sup>, Ken Li<sup>1</sup>, Jiazhe Wei<sup>1</sup>, Wende Tan<sup>4</sup>, Yujun Shen<sup>2</sup>, Yukang Cao<sup>5</sup>, Chenyang Si<sup>1,†</sup></p>
     <p class="affiliations"><span><sup>1</sup> PRLab, Nanjing University</span><span><sup>2</sup> Ant Group</span><span><sup>3</sup> Zhejiang University</span><span><sup>4</sup> Imperial College London</span><span><sup>5</sup> S-Lab, Nanyang Technological University</span></p>
-    <div class="hero-actions">
-      <a class="button primary" href="#demo" id="watch-demo">Watch the demo</a>
-      <a class="button outline" href="assets/snowball-paper.pdf">Read the paper</a>
-    </div>
+    <nav class="hero-actions" aria-label="Project links">
+      <a class="button primary" href="#demo" id="watch-demo">Demo</a>
+      <a class="button outline" href="https://arxiv.org/abs/2612.05284">Paper</a>
+      <a class="button outline" href="https://github.com/robbyant-research/Agentic-SnowBall">Code</a>
+    </nav>
   </section>
 
   <section class="chapter demo" id="demo" aria-label="Project demo">
@@ -333,7 +333,28 @@
   <p class="study-note results-foot">For the full evaluation budgets and library update rules, see <a class="paper-ref" href="assets/snowball-paper.pdf#page=14">Supplement, Table C1</a>.</p>
 </section>
 
-  <footer class="footer"><a class="wordmark" href="#top"><span class="mark" aria-hidden="true"><span class="mark-travel"><span class="mark-snowball"></span></span></span>SnowBall</a><a href="assets/snowball-paper.pdf">Robots Should Not Start Over</a></footer>
+  <section class="citation" id="citation" aria-labelledby="citation-title">
+    <div class="citation-header">
+      <h2 id="citation-title">Citation</h2>
+      <div class="citation-actions">
+        <a class="paper-ref" href="https://arxiv.org/abs/2612.05284">arXiv:2612.05284</a>
+        <button id="copy-bibtex" class="button outline" type="button" hidden>Copy BibTeX</button>
+      </div>
+    </div>
+    <pre><code id="bibtex">@misc{lou2026robotsstart,
+  title         = {Robots Should Not Start Over},
+  author        = {Zeyu Lou and Yanhong Zeng and Shaohan Yu and Yong Wang and Ken Li and
+                   Jiazhe Wei and Wende Tan and Yujun Shen and Yukang Cao and Chenyang Si},
+  year          = {2026},
+  eprint        = {2612.05284},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.RO},
+  url           = {https://arxiv.org/abs/2612.05284}
+}</code></pre>
+    <p id="copy-status" role="status"></p>
+  </section>
+
+  <footer class="footer"><a class="wordmark" href="#top"><span class="mark" aria-hidden="true"><span class="mark-travel"><span class="mark-snowball"></span></span></span>SnowBall</a></footer>
 </main>
 </body>
 </html>

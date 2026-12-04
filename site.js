@@ -190,3 +190,15 @@ carousel.addEventListener("keydown", (event) => {
 window.addEventListener("resize", updateCarousel);
 
 updateCarousel();
+
+const copyBibtex = $("#copy-bibtex");
+copyBibtex.hidden = !navigator.clipboard;
+copyBibtex.addEventListener("click", async () => {
+  const status = $("#copy-status");
+  try {
+    await navigator.clipboard.writeText($("#bibtex").textContent);
+    status.textContent = "BibTeX copied.";
+  } catch {
+    status.textContent = "Select the BibTeX text to copy it.";
+  }
+});

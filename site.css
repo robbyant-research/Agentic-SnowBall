@@ -102,8 +102,6 @@ section[id]{scroll-margin-top:5.6rem}
 .primary:hover{background:var(--primary-hover);border-color:var(--primary-hover)}
 .outline{color:var(--ink);border-color:var(--outline);background:transparent}
 .outline:hover{background:var(--card);border-color:var(--outline-hover)}
-.mast-paper{min-height:38px}
-.mast-paper span{font:600 .68rem var(--mono);color:var(--soft)}
 .hero{padding:clamp(52px,6vw,88px) 12px clamp(32px,4vw,52px);text-align:center}
 .hero h1{font-size:clamp(3.35rem,7.2vw,6.55rem);line-height:.98;text-wrap:balance}
 .hero h1 span{color:var(--green)}
@@ -140,7 +138,7 @@ sup{font-size:.68em;font-weight:620;margin-inline-start:.09em}
   cursor: default;
 }
 .mono { font: 600 .78rem/1.35 var(--body); }
-.footer{display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:1px solid var(--edge);margin:36px 0 0;padding:20px 0 32px;font-size:.84rem;color:var(--soft)}
+.footer{border-top:1px solid var(--edge);margin:36px 0 0;padding:20px 0 32px;color:var(--soft)}
 .gallery-header{display:flex;justify-content:space-between;align-items:end;gap:20px}
 .gallery-controls{display:flex;align-items:center;gap:8px;white-space:nowrap}
 .gallery-controls .mono{color:var(--soft);min-width:39px;text-align:center}
@@ -710,6 +708,22 @@ button:active:not(:disabled), .button:active { filter: brightness(.92); }
 .study-subhead { margin: 20px 0 8px; font-size: 1.05rem; }
 .study-note { color: var(--soft); font-size: .85rem; margin-top: 8px; max-width: 80ch; }
 .results-foot { border-top: 1px solid var(--edge); padding-top: 12px; }
+.citation { border-top: 1px solid var(--edge); padding-top: clamp(20px, 4vw, 42px); }
+.citation-header, .citation-actions { display: flex; align-items: center; flex-wrap: wrap; }
+.citation-header { justify-content: space-between; gap: 12px 24px; margin-bottom: 16px; }
+.citation-actions { gap: 8px 16px; font-size: .85rem; }
+.citation pre {
+  margin: 0;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  padding: clamp(12px, 2.2vw, 24px);
+  background: var(--folio);
+  font: .85rem/1.6 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.citation code { font: inherit; }
+#copy-status:not(:empty) { margin-top: 8px; color: var(--green-strong); font-size: .85rem; }
 .table-view { width: 100%; max-width: 100%; overflow-x: auto; }
 .data-table { width: 100%; border-collapse: collapse; font-size: .83rem; font-variant-numeric: tabular-nums; }
 .data-table th, .data-table td { padding: 8px 8px; border-bottom: 1px solid var(--edge); text-align: right; white-space: nowrap; }
