@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="SnowBall turns robot executions into reusable experience for a frozen vision-language model.">
+<meta name="color-scheme" content="light">
+<title>Robots Should Not Start Over · SnowBall</title>
+<link rel="icon" href="assets/snowball-icon.png" type="image/png">
+<link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+<script src="method.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast">
+  <div class="wrap mast-inner">
+    <a class="wordmark" href="#top" aria-label="SnowBall home"><span class="mark" aria-hidden="true"><span class="mark-travel"><span class="mark-snowball"></span></span></span>SnowBall</a>
+    <nav aria-label="On this page"><a href="#demo">Demo</a><a href="#method">Method</a><a href="#examples">Examples</a><a href="#results">Results</a></nav>
+    <a class="button outline mast-paper" href="assets/snowball-paper.pdf">Paper <span aria-hidden="true">PDF</span></a>
+  </div>
+</header>
+<main class="wrap" id="main">
+  <section class="hero" id="top" aria-labelledby="title">
+    <h1 id="title">Robots Should <span>Not Start Over</span></h1>
+    <p class="dek">SnowBall turns robot executions into reusable experience for a frozen vision-language model.</p>
+    <p class="authors">Zeyu Lou<sup>1,2</sup>, Yanhong Zeng<sup>2</sup>, Shaohan Yu<sup>1</sup>, Yong Wang<sup>2,3</sup>, Ken Li<sup>1</sup>, Jiazhe Wei<sup>1</sup>, Wende Tan<sup>4</sup>, Yujun Shen<sup>2</sup>, Yukang Cao<sup>5</sup>, Chenyang Si<sup>1,†</sup></p>
+    <p class="affiliations"><span><sup>1</sup> Nanjing University</span><span><sup>2</sup> Ant Group</span><span><sup>3</sup> Zhejiang University</span><span><sup>4</sup> Imperial College London</span><span><sup>5</sup> Nanyang Technological University</span></p>
+    <div class="hero-actions">
+      <a class="button primary" href="#demo" id="watch-demo">Watch the demo</a>
+      <a class="button outline" href="assets/snowball-paper.pdf">Read the paper</a>
+    </div>
+  </section>
+
+  <section class="chapter demo" id="demo" aria-label="Project demo">
+    <div class="film">
+      <video id="demo-video" controls preload="none" playsinline poster="assets/demo-poster.webp" aria-label="SnowBall project demo">
+        <source src="assets/snowball-demo.mp4?v=20261204" type="video/mp4">
+        <a href="assets/snowball-demo.mp4?v=20261204">Download the project demo</a>
+      </video>
+      <button class="film-play" type="button" hidden aria-label="Play the 2 minute 19 second SnowBall demo">
+        <span class="play-circle" aria-hidden="true"></span>
+        <span>Project demo <small>2:19, sound on</small></span>
+      </button>
+    </div>
+    <p class="film-credit">Music <a href="https://opengoldbergvariations.org/">Bach, Goldberg Variations, Aria</a> (Kimiko Ishizaka), <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a></p>
+  </section>
+
+  <section class="abstract" id="abstract" aria-labelledby="abstract-title">
+    <h2 id="abstract-title">Abstract</h2>
+    <p>A new task episode is not always a new problem. Past attempts may already hold the key to the robot’s next success. Successes offer strategies to build on; failures, lessons to carry forward. Carrying these experiences into similar tasks lets the robot build on what came before, instead of starting over. We present <strong>SnowBall</strong>, a framework that turns past robot executions into reusable experience for a frozen vision-language model (VLM). A memory agent first turns execution records into conditional cases and reusable knowledge, supplying the VLM with applicability conditions and supporting evidence. Using this context, the VLM determines how past experience applies to the current scene and takes new measurements where needed to adapt its actions. Feedback from these actions then informs the memory agent’s revisions, closing a recursive loop in which experience guides execution and execution refines experience. Evaluations in simulation and on real robots demonstrate the value of carrying experience forward: SnowBall achieves an average success rate of 56.50% on RoboDojo, while fixed libraries raise task-averaged success on held-out settings from 27.3% to 35.5%. Further evaluations show fewer control decisions in later successful Franka trials and reuse across tasks and embodiments. Together, these results show why robots should not start over with every new task.</p>
+  </section>
+
+  <section class="chapter method" id="method" aria-labelledby="method-title">
+  <div class="section-head">
+    <h2 id="method-title">How SnowBall works</h2>
+    <p>The execution model chooses how to move. The same observations that guide its next action give a memory agent evidence to review.</p>
+  </div>
+  <figure class="trace-plate" id="system-figure" data-beat="still" data-tier="knowledge" data-mode="both" data-inspection="none">
+    <div class="trace-header">
+      <div>
+        <h3>Make Toast</h3>
+        <p>Load two slices and press the lever.</p>
+      </div>
+      <button class="trace-play" id="play-figure" type="button" hidden aria-label="Play the method animation">
+        <span class="trace-play-icon" aria-hidden="true"></span><span>Play</span>
+      </button>
+    </div>
+
+    <div class="method-board">
+      <svg class="method-retrieval-path" id="method-retrieval-path" aria-hidden="true">
+        <path pathLength="1"/>
+        <path/>
+      </svg>
+      <section class="method-view" aria-labelledby="replay-heading">
+        <h4 id="replay-heading">Robot observation</h4>
+        <div class="method-screen">
+          <video id="toast-replay" src="assets/toast-command-replay.mp4" muted playsinline loop
+            preload="metadata" poster="assets/toast-replay-end.webp"
+            aria-label="Simulation replay of the recorded reach, grasp, and lift commands"></video>
+          <img id="toast-held-view" src="assets/toast-replay-hold.webp" width="640" height="480"
+            alt="Original step 40 observation with the gripper above the bread" hidden>
+          <svg class="method-projection" viewBox="0 0 640 480" aria-hidden="true">
+            <polyline id="method-grasp-path" pathLength="1" points="236.976,190.911 238.996,194.771 242.287,202.726 244.653,210.908"/>
+            <polyline id="method-lift-path" pathLength="1" points="244.653,210.908 243.548,202.876 240.681,191.143 236.230,179.976 227.543,166.344"/>
+            <circle id="method-grasp-point" cx="244.653" cy="210.908" r="6"/>
+            <circle id="method-lift-point" cx="227.543" cy="166.344" r="6"/>
+            <text id="method-grasp-label" x="266" y="217">Grasp</text>
+            <text id="method-lift-label" x="246" y="172">Lift</text>
+          </svg>
+          <img class="method-end-image" src="assets/toast-replay-end.webp" width="640" height="480"
+            alt="End of the simulation replay with the slice lifted clear of the rack">
+          <div class="method-evidence-view" aria-hidden="true">
+            <img data-inspection="tilt" src="assets/toast-tilt-high.webp" width="640" height="480" alt="">
+            <img data-inspection="prior" src="assets/lever-earlier-after.webp" width="640" height="480" alt="">
+            <img data-inspection="clear" src="assets/lever-checked.webp" width="640" height="480" alt="">
+            <svg class="method-track-mark" viewBox="0 0 640 480">
+              <g data-inspection="tilt">
+                <path pathLength="1" d="M350 208h9v32h-9m9-16h23"/>
+                <text x="389" y="230">Exposed track</text>
+              </g>
+              <g data-inspection="clear">
+                <path pathLength="1" d="M344 175h9v82h-9m9-41h29"/>
+                <text x="389" y="222">Exposed track</text>
+              </g>
+            </svg>
+          </div>
+          <div class="method-contact-sheet" aria-hidden="true">
+            <figure><img src="assets/toast-tilt-high.webp" width="640" height="480" alt=""><figcaption><b>A</b> High at endpoint</figcaption></figure>
+            <figure><img src="assets/lever-earlier-after.webp" width="640" height="480" alt=""><figcaption><b>B</b> Earlier case</figcaption></figure>
+            <figure><img src="assets/lever-checked.webp" width="640" height="480" alt=""><figcaption><b>C</b> Low after withdrawal</figcaption></figure>
+          </div>
+          <i class="method-wipe-edge" aria-hidden="true"></i>
+          <span class="method-view-name" id="toast-view-kind">Simulation replay · logged commands</span>
+        </div>
+        <div class="method-state">
+          <span id="toast-view-note">The slice clears the rack.</span>
+          <span id="toast-step">Step 60</span>
+        </div>
+      </section>
+
+      <section class="method-controller" aria-labelledby="controller-heading">
+        <h4 id="controller-heading">Execution VLM</h4>
+        <div class="mode-lane mode-single">
+          <h5>Single Move</h5>
+          <div class="mode-path single-path" aria-hidden="true"><i></i><b></b><i></i></div>
+          <p>Send one target pose to the controller.</p>
+        </div>
+        <div class="mode-lane mode-planned">
+          <h5>Plan &amp; Preview</h5>
+          <div class="mode-path planned-path" aria-hidden="true"><i></i><b></b><i></i><b></b><i></i></div>
+          <div class="mode-stations"><span data-station="preview">Preview</span><span data-station="approve">Approve</span><span data-station="execute">Execute</span></div>
+        </div>
+        <p class="method-control-caption" id="method-control-caption">The VLM checks the path before approving motion.</p>
+        <div class="method-context">
+          <strong>Retrieved context</strong>
+          <span id="method-context-text">Earlier tilted press lowered the lever.</span>
+        </div>
+      </section>
+
+      <section class="method-library" aria-labelledby="library-heading">
+        <div class="method-library-head"><h4 id="library-heading">Experience library</h4><span id="library-phase">Rollout close</span></div>
+        <div class="method-pyramid">
+          <svg viewBox="0 0 360 200" role="img" aria-label="Experience library layers: reusable knowledge, conditional cases, and raw evidence">
+            <path class="pyramid-side" d="M238 13l13 7 28 42-13 8-13-7zM267 76l13 7 27 39-13 8-13-7zM297 139l13 7 27 40-13 8-13-7z"/>
+            <path class="pyramid-knowledge" d="M122 13h116l28 57H94z"/>
+            <path class="pyramid-cases" d="M93 76h174l27 54H66z"/>
+            <path class="pyramid-evidence" d="M63 139h234l27 55H36z"/>
+            <path class="pyramid-bevel" d="M122 13h116l4 8H118zM93 76h174l4 8H89zM63 139h234l4 8H59z"/>
+            <path class="pyramid-ascent" d="M335 176Q361 166 345 144Q330 132 322 119Q336 109 322 88Q307 76 288 62"/>
+            <circle id="library-packet" cx="334" cy="167" r="4.5"/>
+            <text class="pyramid-label" x="180" y="39"><tspan x="180">Reusable</tspan><tspan x="180" dy="17">knowledge</tspan></text>
+            <text class="pyramid-label" x="180" y="109">Conditional cases</text>
+            <text class="pyramid-label" x="180" y="173">Raw evidence</text>
+          </svg>
+        </div>
+        <div class="method-witnesses" aria-label="Open original wrist images">
+          <a data-witness="tilt" href="assets/toast-tilt-high.webp" target="_blank" rel="noopener" aria-label="Open source A, press endpoint"><b>A</b> Endpoint</a>
+          <a data-witness="prior" href="assets/lever-earlier-after.webp" target="_blank" rel="noopener" aria-label="Open source B, earlier press"><b>B</b> Earlier</a>
+          <a data-witness="clear" href="assets/lever-checked.webp" target="_blank" rel="noopener" aria-label="Open source C, after withdrawal"><b>C</b> Withdrawal</a>
+        </div>
+        <div class="method-entry">
+          <p class="method-entry-type" id="library-entry-type">Revised knowledge</p>
+          <p id="library-finding">Check the lever against its track after the hand clears.</p>
+          <div class="method-entry-results">
+            <div id="library-cases" hidden>
+              <p><b>A</b> Tilted contact, high at the endpoint.</p>
+              <p><b>C</b> Near-horizontal contact, low after withdrawal.</p>
+            </div>
+            <div id="library-revision">
+              <p><b>A</b> Similar tilted press ended high.</p>
+              <p><b>C</b> Near-horizontal press left the lever low after withdrawal.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="method-clock" aria-hidden="true">
+      <div class="clock-physical">
+        <div class="clock-heading"><span>Simulation steps</span><strong id="clock-phase">Lift confirmed</strong></div>
+        <div class="clock-track"><i class="clock-fill"></i><i class="clock-cursor"></i></div>
+        <div class="clock-ticks"><span>0</span><span>40</span><span>47</span><span>60</span></div>
+      </div>
+      <div class="clock-memory">
+        <div class="clock-heading"><span>Later in the same rollout</span></div>
+        <div class="clock-track"><i class="clock-fill"></i><i class="clock-cursor"></i></div>
+        <div class="clock-ticks"><span>Retrieve</span><span>Review evidence</span><span>Revise</span></div>
+      </div>
+    </div>
+    <figcaption>The video replays the logged approach, grasp and lift commands in simulation. The held preview and the later lever evidence use original camera observations. <a class="paper-ref" href="assets/snowball-paper.pdf#page=4">Figure 2</a> · <a class="paper-ref" href="assets/snowball-paper.pdf#page=15">Make Toast trace</a></figcaption>
+  </figure>
+</section>
+
+  <section class="chapter examples" id="examples" aria-labelledby="examples-title">
+    <div class="section-head gallery-header">
+      <div><h2 id="examples-title">What carries over</h2><p>See the observations behind each entry and how the robot checks whether the same knowledge applies again.</p></div>
+      <div class="gallery-controls">
+        <button class="icon-button" type="button" id="previous-case" aria-label="Previous experience"></button>
+        <span id="case-count" class="mono" aria-live="polite"></span>
+        <button class="icon-button" type="button" id="next-case" aria-label="Next experience"></button>
+      </div>
+    </div>
+    <div class="carousel" id="carousel" tabindex="0" aria-label="Reusable knowledge examples"></div>
+    <noscript><p>Examples include transferring a block via the tabletop, checking button recovery after retreat, and remeasuring tools that shift in the jaws.</p></noscript>
+  </section>
+
+  <section class="chapter results" id="results" aria-labelledby="results-title">
+  <h2 id="results-title">Experiments</h2>
+  <nav class="result-index" aria-label="Experiments on this page"><a href="#benchmark">RoboDojo benchmark</a><a href="#held-out">Unseen layouts</a><a href="#reuse-analysis">Reuse across tasks</a><a href="#franka-results">Four tasks on Franka</a><a href="#robot-transfer">Transfer to other robots</a><a href="#control-ablation">Control interface</a><a href="#library-ablation">Library design</a></nav>
+  <article class="study" id="benchmark">
+  <h3>RoboDojo benchmark</h3><div class="study-body">
+<p class="study-lead">SnowBall reaches <strong>56.50% mean success</strong> across five RoboDojo dimensions and a mean score of 62.91. The evaluation covers 42 tasks over 50 rounds. The pooled result is 1,167 successes in 2,100 episodes.</p>
+<div class="table-view" role="region" aria-label="Full RoboDojo leaderboard from Table 1" tabindex="0"><table class="data-table"><caption class="sr-only">Full RoboDojo leaderboard from Table 1</caption><thead><tr><th scope="col">Method</th><th scope="col">Type</th><th scope="col">Average</th><th scope="col">Generalization</th><th scope="col">Precision</th><th scope="col">Long horizon</th><th scope="col">Memory</th><th scope="col">Open</th></tr>
+</thead>
+<tbody><tr class="table-group"><th colspan="8" scope="colgroup">Methods with a learned action policy</th></tr>
+<tr><th scope="row">Pi-05</th><td>VLA</td><td>11.44 / 6.93</td><td>13.38 / 8.17</td><td>12.40 / 5.50</td><td>23.54 / 14.67</td><td>5.89 / 4.67</td><td>1.98 / 1.67</td></tr>
+<tr><th scope="row">InternW0-∆</th><td>WAM</td><td>30.77 / 23.91</td><td>30.09 / 22.78</td><td>31.98 / 23.25</td><td>46.29 / 29.33</td><td>34.67 / 34.00</td><td>10.84 / 10.17</td></tr>
+<tr><th scope="row">HWM-0 Preview</th><td>VLM + WAM</td><td>32.81 / 27.17</td><td>26.99 / 21.11</td><td>37.60 / 29.92</td><td>46.02 / 32.08</td><td>46.91 / 46.67</td><td>6.55 / 6.08</td></tr>
+<tr><th scope="row">VPP2</th><td>WAM</td><td>39.26 / 32.26</td><td>36.38 / 29.50</td><td>43.03 / 35.17</td><td>56.28 / 37.00</td><td>56.01 / 55.56</td><td>4.61 / 4.08</td></tr>
+<tr><th scope="row">WALL-OSS-1.0-lite</th><td>VLA</td><td>42.59 / 34.97</td><td>46.66 / 37.94</td><td>38.16 / 29.08</td><td>49.94 / 32.25</td><td>57.42 / 56.00</td><td>20.76 / 19.58</td></tr>
+<tr><th scope="row">WorldScape-R<sup>2</sup>SI</th><td>Agent + WAM</td><td>46.58 / 39.35</td><td>42.95 / 35.83</td><td>23.51 / 15.50</td><td>51.48 / 34.25</td><td>65.78 / 63.67</td><td>49.16 / 47.50</td></tr>
+<tr><th scope="row">GO-3 Nano Preview</th><td>Agent + WAM</td><td>61.90 / 56.42</td><td>36.45 / 33.66</td><td>78.65 / 76.00</td><td>68.21 / 53.50</td><td>64.50 / 63.67</td><td>61.71 / 55.25</td></tr>
+<tr class="table-group"><th colspan="8" scope="colgroup">Agent methods</th></tr>
+<tr><th scope="row">GPT-6-Astra</th><td>Agent</td><td>28.97 / 22.48</td><td>33.36 / 30.50</td><td>12.65 / 4.00</td><td>21.45 / 8.25</td><td>43.04 / 38.67</td><td>34.36 / 31.00</td></tr>
+<tr><th scope="row">EmbodiedEvo</th><td>Agent</td><td>45.08 / 38.95</td><td>35.22 / 30.83</td><td>25.15 / 16.25</td><td>33.83 / 21.75</td><td>79.40 / 76.67</td><td>51.81 / 49.25</td></tr>
+<tr><th scope="row">HexaShell-Preview</th><td>Agent</td><td>53.18 / 46.85</td><td>39.22 / 34.50</td><td>41.25 / 32.00</td><td>42.91 / 31.50</td><td>84.53 / 81.00</td><td>57.97 / 55.25</td></tr>
+<tr><th scope="row">PyRUA-Lean</th><td>Agent</td><td>55.26 / 50.35</td><td>48.27 / 43.17</td><td>44.77 / 38.25</td><td>54.30 / 43.75</td><td>68.40 / 68.33</td><td>60.56 / 58.25</td></tr>
+<tr class="featured-row"><th scope="row">SnowBall</th><td>Agent</td><td>62.91 / 56.50</td><td>63.91 / 59.83</td><td>45.35 / 39.50</td><td>50.40 / 36.25</td><td>89.83 / 82.67</td><td>65.05 / 64.25</td></tr>
+</tbody>
+</table>
+</div>
+<p class="study-note">Cells show score (0 to 100) / success rate (%). Leaderboard baselines use their reported protocols. For SnowBall, success is the first native terminal verdict. <a class="paper-ref" href="assets/snowball-paper.pdf#page=6">Table 1</a></p>
+
+</div></article>
+<article class="study" id="held-out">
+  <h3>Unseen layouts</h3><div class="study-body">
+<p class="study-lead">A library built from 20 settings per task and seed raised mean success on unseen layouts from <strong>27.3% to 35.5%</strong>. Both conditions used fixed libraries and the same test settings.</p>
+<figure class="held-chart" aria-label="Success on held-out layouts, empty library compared with the fixed library">
+  <figcaption class="chart-key"><span class="key-empty">Empty library</span><span class="key-library">Fixed library</span></figcaption>
+  <div class="held-row">
+  <strong>Play Stacking Toy</strong>
+  <div class="held-meter" aria-hidden="true" style="--before:66.667%;--after:93.651%"><i></i><i></i><i></i></div>
+  <span>42/105 <b aria-hidden="true">→</b><span class="sr-only"> to </span> <strong>59/105</strong></span>
+</div><div class="held-row">
+  <strong>Make Toast</strong>
+  <div class="held-meter" aria-hidden="true" style="--before:56.667%;--after:66.667%"><i></i><i></i><i></i></div>
+  <span>51/150 <b aria-hidden="true">→</b><span class="sr-only"> to </span> <strong>60/150</strong></span>
+</div><div class="held-row">
+  <strong>Deposit Coin</strong>
+  <div class="held-meter" aria-hidden="true" style="--before:36.111%;--after:43.056%"><i></i><i></i><i></i></div>
+  <span>26/120 <b aria-hidden="true">→</b><span class="sr-only"> to </span> <strong>31/120</strong></span>
+</div><div class="held-row">
+  <strong>Fill Pen Holder</strong>
+  <div class="held-meter" aria-hidden="true" style="--before:22.222%;--after:33.333%"><i></i><i></i><i></i></div>
+  <span>14/105 <b aria-hidden="true">→</b><span class="sr-only"> to </span> <strong>21/105</strong></span>
+</div>
+  <div class="held-axis" aria-hidden="true"><span></span><div><span>0%</span><span>20%</span><span>40%</span><span>60%</span></div><span></span></div>
+</figure>
+<p class="study-note">Counts pool three seeds. The headline values average tasks equally. <a class="paper-ref" href="assets/snowball-paper.pdf#page=7">Figure 7</a></p></div></article>
+<article class="study" id="reuse-analysis">
+  <h3>Reuse across tasks</h3><div class="study-body">
+<p class="study-lead">In a separate two-round run, the library grew from <strong>97 to 164 knowledge entries</strong> and from 862 to 1,800 evidence links. Round 2 actions cited inherited knowledge in 27 pairs of knowledge entries and tasks across 19 tasks. Two pairs drew on a different task.</p>
+<figure class="network-figure"><a class="network-original" href="assets/library-rounds.svg" target="_blank" rel="noopener" aria-label="Open the experience library graphs at full resolution"><img src="assets/library-rounds.svg" loading="lazy" width="511" height="144" alt="Round 1 and Round 2 experience-library graphs. The second graph shows denser links with orange additions and revisions."></a><figcaption>Orange marks new or revised entries and new links. Rings mark earlier entries cited in Round 2 actions. Each round contains 42 tasks. <a class="paper-ref" href="assets/snowball-paper.pdf#page=6">Figure 4</a></figcaption></figure></div></article>
+<article class="study" id="franka-results">
+  <h3>Four tasks on Franka</h3><div class="study-body">
+<p class="study-lead">On the Franka, SnowBall completed <strong>30 of 40</strong> trials. Native Codex completed 17 of 40 with the same execution model, sensors, control stack, and task budgets.</p>
+<div class="evidence-film franka-film">
+  <figure><img src="assets/duck-result.webp" loading="lazy" width="678" height="470" alt="Duck placement on the Franka robot"><figcaption>Duck placement</figcaption></figure>
+  <figure><img src="assets/apple-result.webp" loading="lazy" width="711" height="493" alt="Apple pushing on the Franka robot"><figcaption>Apple pushing</figcaption></figure>
+  <figure><img src="assets/writing-result.webp" loading="lazy" width="665" height="461" alt="Writing on the Franka robot"><figcaption>Writing</figcaption></figure>
+  <figure><img src="assets/pouring-result.webp" loading="lazy" width="300" height="208" alt="Pouring on the Franka robot"><figcaption>Pouring</figcaption></figure>
+</div>
+<div class="table-view" role="region" aria-label="Franka task success" tabindex="0"><table class="data-table"><caption class="sr-only">Franka task success</caption><thead><tr><th scope="col">Method</th><th scope="col">Duck placement</th><th scope="col">Apple pushing</th><th scope="col">Writing</th><th scope="col">Pouring</th></tr>
+</thead>
+<tbody><tr class="featured-row"><th scope="row">SnowBall</th><td>10/10</td><td>9/10</td><td>7/10</td><td>4/10</td></tr>
+<tr><th scope="row">Native Codex</th><td>6/10</td><td>7/10</td><td>3/10</td><td>1/10</td></tr>
+<tr><th scope="row">π<sub>0.5</sub>-DROID</th><td>19/20</td><td>2/20</td><td>0/20</td><td>0/20</td></tr>
+<tr><th scope="row">π<sub>0</sub>-DROID</th><td>18/20</td><td>0/20</td><td>0/20</td><td>0/20</td></tr>
+</tbody>
+</table>
+</div>
+<p class="study-note">VLM agents used 10 trials per task. The DROID policy references used 20. SnowBall could update its library after either outcome in this comparison. <a class="paper-ref" href="assets/snowball-paper.pdf#page=7">Figure 5c</a></p>
+<h4 class="study-subhead">Control effort over the first ten successes</h4>
+<div class="chart-key line-key"><span class="series-1">Duck placement</span><span class="series-2">Apple pushing</span><span class="series-3">Writing</span><span class="series-4">Pouring</span></div>
+<div class="chart-pair">
+<figure class="franka-chart"><figcaption>VLM control decisions</figcaption><svg role="img" viewBox="0 0 350 183" aria-label="VLM control decisions: Duck placement: 16 to 9; Apple pushing: 20 to 10; Writing: 44 to 26; Pouring: 67 to 39"><g class="chart-grid"><line x1="34" y1="143.0" x2="329" y2="143.0"/><text x="27" y="147.0" text-anchor="end">0</text><line x1="34" y1="112.7" x2="329" y2="112.7"/><text x="27" y="116.7" text-anchor="end">20</text><line x1="34" y1="82.4" x2="329" y2="82.4"/><text x="27" y="86.4" text-anchor="end">40</text><line x1="34" y1="52.1" x2="329" y2="52.1"/><text x="27" y="56.1" text-anchor="end">60</text><text x="34.0" y="160" text-anchor="middle">1</text><text x="66.8" y="160" text-anchor="middle">2</text><text x="99.6" y="160" text-anchor="middle">3</text><text x="132.3" y="160" text-anchor="middle">4</text><text x="165.1" y="160" text-anchor="middle">5</text><text x="197.9" y="160" text-anchor="middle">6</text><text x="230.7" y="160" text-anchor="middle">7</text><text x="263.4" y="160" text-anchor="middle">8</text><text x="296.2" y="160" text-anchor="middle">9</text><text x="329.0" y="160" text-anchor="middle">10</text><text x="34" y="17">Decisions</text><text x="181.5" y="180" text-anchor="middle">Successful trial</text></g><g class="series-1"><polyline points="34.00,118.77 66.78,121.80 99.56,123.31 132.33,127.86 165.11,126.34 197.89,127.86 230.67,129.37 263.44,124.83 296.22,127.86 329.00,129.37"/><circle cx="34.00" cy="118.77" r="2.4"/><circle cx="66.78" cy="121.80" r="2.4"/><circle cx="99.56" cy="123.31" r="2.4"/><circle cx="132.33" cy="127.86" r="2.4"/><circle cx="165.11" cy="126.34" r="2.4"/><circle cx="197.89" cy="127.86" r="2.4"/><circle cx="230.67" cy="129.37" r="2.4"/><circle cx="263.44" cy="124.83" r="2.4"/><circle cx="296.22" cy="127.86" r="2.4"/><circle cx="329.00" cy="129.37" r="2.4"/></g><g class="series-2"><polyline points="34.00,112.71 66.78,117.26 99.56,114.23 132.33,121.80 165.11,123.31 197.89,124.83 230.67,124.83 263.44,126.34 296.22,127.86 329.00,127.86"/><circle cx="34.00" cy="112.71" r="2.4"/><circle cx="66.78" cy="117.26" r="2.4"/><circle cx="99.56" cy="114.23" r="2.4"/><circle cx="132.33" cy="121.80" r="2.4"/><circle cx="165.11" cy="123.31" r="2.4"/><circle cx="197.89" cy="124.83" r="2.4"/><circle cx="230.67" cy="124.83" r="2.4"/><circle cx="263.44" cy="126.34" r="2.4"/><circle cx="296.22" cy="127.86" r="2.4"/><circle cx="329.00" cy="127.86" r="2.4"/></g><g class="series-3"><polyline points="34.00,76.37 66.78,85.46 99.56,88.49 132.33,86.97 165.11,93.03 197.89,97.57 230.67,100.60 263.44,99.09 296.22,100.60 329.00,103.63"/><circle cx="34.00" cy="76.37" r="2.4"/><circle cx="66.78" cy="85.46" r="2.4"/><circle cx="99.56" cy="88.49" r="2.4"/><circle cx="132.33" cy="86.97" r="2.4"/><circle cx="165.11" cy="93.03" r="2.4"/><circle cx="197.89" cy="97.57" r="2.4"/><circle cx="230.67" cy="100.60" r="2.4"/><circle cx="263.44" cy="99.09" r="2.4"/><circle cx="296.22" cy="100.60" r="2.4"/><circle cx="329.00" cy="103.63" r="2.4"/></g><g class="series-4"><polyline points="34.00,41.54 66.78,47.60 99.56,61.23 132.33,65.77 165.11,70.31 197.89,76.37 230.67,71.83 263.44,79.40 296.22,82.43 329.00,83.94"/><circle cx="34.00" cy="41.54" r="2.4"/><circle cx="66.78" cy="47.60" r="2.4"/><circle cx="99.56" cy="61.23" r="2.4"/><circle cx="132.33" cy="65.77" r="2.4"/><circle cx="165.11" cy="70.31" r="2.4"/><circle cx="197.89" cy="76.37" r="2.4"/><circle cx="230.67" cy="71.83" r="2.4"/><circle cx="263.44" cy="79.40" r="2.4"/><circle cx="296.22" cy="82.43" r="2.4"/><circle cx="329.00" cy="83.94" r="2.4"/></g></svg></figure>
+<figure class="franka-chart"><figcaption>Total model tokens</figcaption><svg role="img" viewBox="0 0 350 183" aria-label="Total model tokens: Duck placement: 2.9719 to 1.4264; Apple pushing: 4.012 to 1.4951; Writing: 9.713 to 4.2794; Pouring: 17.1587 to 6.9565"><g class="chart-grid"><line x1="34" y1="143.0" x2="329" y2="143.0"/><text x="27" y="147.0" text-anchor="end">0</text><line x1="34" y1="113.6" x2="329" y2="113.6"/><text x="27" y="117.6" text-anchor="end">5</text><line x1="34" y1="84.1" x2="329" y2="84.1"/><text x="27" y="88.1" text-anchor="end">10</text><line x1="34" y1="54.7" x2="329" y2="54.7"/><text x="27" y="58.7" text-anchor="end">15</text><text x="34.0" y="160" text-anchor="middle">1</text><text x="66.8" y="160" text-anchor="middle">2</text><text x="99.6" y="160" text-anchor="middle">3</text><text x="132.3" y="160" text-anchor="middle">4</text><text x="165.1" y="160" text-anchor="middle">5</text><text x="197.9" y="160" text-anchor="middle">6</text><text x="230.7" y="160" text-anchor="middle">7</text><text x="263.4" y="160" text-anchor="middle">8</text><text x="296.2" y="160" text-anchor="middle">9</text><text x="329.0" y="160" text-anchor="middle">10</text><text x="34" y="17">Millions</text><text x="181.5" y="180" text-anchor="middle">Successful trial</text></g><g class="series-1"><polyline points="34.00,125.50 66.78,126.79 99.56,129.13 132.33,132.70 165.11,131.07 197.89,133.68 230.67,132.18 263.44,131.82 296.22,133.09 329.00,134.60"/><circle cx="34.00" cy="125.50" r="2.4"/><circle cx="66.78" cy="126.79" r="2.4"/><circle cx="99.56" cy="129.13" r="2.4"/><circle cx="132.33" cy="132.70" r="2.4"/><circle cx="165.11" cy="131.07" r="2.4"/><circle cx="197.89" cy="133.68" r="2.4"/><circle cx="230.67" cy="132.18" r="2.4"/><circle cx="263.44" cy="131.82" r="2.4"/><circle cx="296.22" cy="133.09" r="2.4"/><circle cx="329.00" cy="134.60" r="2.4"/></g><g class="series-2"><polyline points="34.00,119.37 66.78,123.25 99.56,119.89 132.33,126.98 165.11,126.13 197.89,129.32 230.67,130.72 263.44,132.61 296.22,132.78 329.00,134.20"/><circle cx="34.00" cy="119.37" r="2.4"/><circle cx="66.78" cy="123.25" r="2.4"/><circle cx="99.56" cy="119.89" r="2.4"/><circle cx="132.33" cy="126.98" r="2.4"/><circle cx="165.11" cy="126.13" r="2.4"/><circle cx="197.89" cy="129.32" r="2.4"/><circle cx="230.67" cy="130.72" r="2.4"/><circle cx="263.44" cy="132.61" r="2.4"/><circle cx="296.22" cy="132.78" r="2.4"/><circle cx="329.00" cy="134.20" r="2.4"/></g><g class="series-3"><polyline points="34.00,85.80 66.78,98.78 99.56,94.36 132.33,98.60 165.11,102.90 197.89,107.65 230.67,114.15 263.44,110.87 296.22,112.61 329.00,117.80"/><circle cx="34.00" cy="85.80" r="2.4"/><circle cx="66.78" cy="98.78" r="2.4"/><circle cx="99.56" cy="94.36" r="2.4"/><circle cx="132.33" cy="98.60" r="2.4"/><circle cx="165.11" cy="102.90" r="2.4"/><circle cx="197.89" cy="107.65" r="2.4"/><circle cx="230.67" cy="114.15" r="2.4"/><circle cx="263.44" cy="110.87" r="2.4"/><circle cx="296.22" cy="112.61" r="2.4"/><circle cx="329.00" cy="117.80" r="2.4"/></g><g class="series-4"><polyline points="34.00,41.95 66.78,60.65 99.56,79.50 132.33,83.59 165.11,86.16 197.89,85.79 230.67,87.17 263.44,96.18 296.22,95.15 329.00,102.03"/><circle cx="34.00" cy="41.95" r="2.4"/><circle cx="66.78" cy="60.65" r="2.4"/><circle cx="99.56" cy="79.50" r="2.4"/><circle cx="132.33" cy="83.59" r="2.4"/><circle cx="165.11" cy="86.16" r="2.4"/><circle cx="197.89" cy="85.79" r="2.4"/><circle cx="230.67" cy="87.17" r="2.4"/><circle cx="263.44" cy="96.18" r="2.4"/><circle cx="296.22" cy="95.15" r="2.4"/><circle cx="329.00" cy="102.03" r="2.4"/></g></svg></figure>
+</div>
+<p class="study-note">This separate run updates the library only after success. Failed attempts are excluded from both curves. Token totals include inputs and outputs for both models and the library update. <a class="paper-ref" href="assets/snowball-paper.pdf#page=7">Figure 5b</a></p>
+</div></article>
+<article class="study" id="robot-transfer">
+  <h3>Transfer to other robots</h3><div class="study-body">
+<p class="study-lead">Five produce-sorting episodes on Piper supplied a read-only library for two other robots. UR completed 14 of 20 trials with the library, compared with 11 without it. ARX completed 9, compared with 7.</p>
+<div class="evidence-film robot-film">
+  <figure><a href="assets/piper-sorting.webp" target="_blank" rel="noopener" aria-label="Open the Piper setup photo"><img src="assets/piper-sorting.webp" loading="lazy" width="1440" height="720" alt="Piper arms around the produce-sorting setup"></a><figcaption>Piper</figcaption></figure>
+  <figure><a href="assets/ur-sorting.webp" target="_blank" rel="noopener" aria-label="Open the UR setup photo"><img src="assets/ur-sorting.webp" loading="lazy" width="1440" height="720" alt="UR arms around the produce-sorting setup"></a><figcaption>UR</figcaption></figure>
+  <figure><a href="assets/arx-sorting.webp" target="_blank" rel="noopener" aria-label="Open the ARX setup photo"><img src="assets/arx-sorting.webp" loading="lazy" width="1440" height="720" alt="ARX arms around the produce-sorting setup"></a><figcaption>ARX</figcaption></figure>
+</div>
+<div class="table-view" role="region" aria-label="Produce sorting across robots" tabindex="0"><table class="data-table"><caption class="sr-only">Produce sorting across robots</caption><thead><tr><th scope="col">Target</th><th scope="col">Empty library</th><th scope="col">Piper library</th></tr>
+</thead>
+<tbody><tr><th scope="row">UR</th><td>11/20</td><td>14/20</td></tr>
+<tr><th scope="row">ARX</th><td>7/20</td><td>9/20</td></tr>
+</tbody>
+</table>
+</div>
+<p class="study-note">20 trials per target and condition. <a class="paper-ref" href="assets/snowball-paper.pdf#page=7">Figure 6</a></p></div></article>
+<article class="study" id="control-ablation">
+  <h3>Control interface</h3><div class="study-body">
+<p class="study-lead">Removing depth, camera calibration, and geometric estimation drops pooled success from 52.4% to 29.4%. Using only bounded single moves yields 48.4%.</p>
+<div class="table-view" role="region" aria-label="Control interface ablation" tabindex="0"><table class="data-table"><caption class="sr-only">Control interface ablation</caption><thead><tr><th scope="col">Control interface</th><th scope="col">Successes</th><th scope="col">Success rate</th></tr>
+</thead>
+<tbody><tr class="featured-row"><th scope="row">Full SnowBall</th><td>66/126</td><td>52.4%</td></tr>
+<tr><th scope="row">No depth, calibration, or geometry</th><td>37/126</td><td>29.4%</td></tr>
+<tr><th scope="row">Single moves only</th><td>61/126</td><td>48.4%</td></tr>
+</tbody>
+</table>
+</div>
+<p class="study-note">Each condition ran 42 settings with each of three seeds. <a class="paper-ref" href="assets/snowball-paper.pdf#page=8">Table 2</a></p></div></article>
+<article class="study" id="library-ablation">
+  <h3>Library design</h3><div class="study-body">
+<p class="study-lead">Removing the conditional-case layer reduced success and raised mean token use. Preventing revision also reduced success, while using fewer tokens. Across all four tasks, the full, two-layer, and append-only libraries succeeded in 208/600 (34.7%), 194/600 (32.3%), and 188/600 (31.3%) trials, respectively. The full library used 17.9% fewer tokens than the two-layer library and 8.6% more than the append-only library.</p>
+<div class="table-view" role="region" aria-label="Library ablation: successes per 150 episodes" tabindex="0"><table class="data-table"><caption class="sr-only">Library ablation: successes per 150 episodes</caption><thead><tr><th scope="col">Task</th><th scope="col">Full SnowBall</th><th scope="col">Two layers</th><th scope="col">Append-only</th></tr>
+</thead>
+<tbody><tr><th scope="row">Play Stacking Toy</th><td>81/150</td><td>76/150</td><td>72/150</td></tr>
+<tr><th scope="row">Make Toast</th><td>58/150</td><td>56/150</td><td>57/150</td></tr>
+<tr><th scope="row">Deposit Coin</th><td>40/150</td><td>37/150</td><td>35/150</td></tr>
+<tr><th scope="row">Fill Pen Holder</th><td>29/150</td><td>25/150</td><td>24/150</td></tr>
+</tbody>
+</table>
+</div>
+<p class="study-note">Each task used 50 settings per seed and three seeds. Token counts include both models. <a class="paper-ref" href="assets/snowball-paper.pdf#page=8">Table 3</a></p></div></article>
+  <p class="study-note results-foot">For the full evaluation budgets and library update rules, see <a class="paper-ref" href="assets/snowball-paper.pdf#page=14">Supplement, Table C1</a>.</p>
+</section>
+
+  <footer class="footer"><a class="wordmark" href="#top"><span class="mark" aria-hidden="true"><span class="mark-travel"><span class="mark-snowball"></span></span></span>SnowBall</a><a href="assets/snowball-paper.pdf">Robots Should Not Start Over</a></footer>
+</main>
+</body>
+</html>
+
+
