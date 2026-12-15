@@ -1,0 +1,120 @@
+WEBVTT
+
+00:00.390 --> 00:03.543
+How do you turn these
+beans into the letter T?
+
+00:04.920 --> 00:07.923
+Keep the card upright as it slides.
+
+00:09.710 --> 00:12.159
+Lift it clear of the beans.
+
+00:14.040 --> 00:17.001
+Then shape the top from the outside.
+
+00:19.570 --> 00:22.552
+What should a robot remember for next time?
+
+00:25.180 --> 00:27.735
+Each attempt leaves a trace.
+
+00:30.080 --> 00:35.238
+With SnowBall, those traces build a library.
+The model’s weights stay fixed.
+
+00:40.260 --> 00:44.031
+In simulation, watch one arm
+hand a block to the other.
+
+00:44.760 --> 00:48.958
+Each step becomes a case.
+Together they support one strategy.
+
+00:49.650 --> 00:52.803
+Here’s the library after forty-two tasks.
+
+00:53.500 --> 00:58.253
+In the second round, new cases add
+support, and new strategies appear.
+
+00:58.380 --> 01:02.151
+Rings mark earlier knowledge
+the robot used again.
+
+01:02.250 --> 01:05.040
+Here, the other arm takes over again.
+
+01:06.250 --> 01:09.339
+The robot can move once, then look again.
+
+01:10.250 --> 01:14.128
+Or it can preview a whole sequence
+while the arm stays still.
+
+01:15.440 --> 01:18.977
+The model approves the plan.
+Now the arm moves.
+
+01:19.630 --> 01:22.825
+The robot presses the lever. It’s still up.
+
+01:24.650 --> 01:27.163
+Later, the lever goes down.
+
+01:27.340 --> 01:30.173
+Will it stay down when the gripper lets go?
+
+01:30.550 --> 01:31.911
+It does.
+
+01:32.040 --> 01:35.890
+SnowBall saves both outcomes
+and updates the rule.
+
+01:36.010 --> 01:39.163
+Let go, then check that the lever stays down.
+
+01:40.100 --> 01:44.341
+On RoboDojo, we tested
+SnowBall over fifty rounds.
+
+01:46.550 --> 01:48.940
+We tested four tasks on new layouts,
+
+01:49.020 --> 01:53.050
+first with an empty library,
+then with past experience.
+
+01:54.720 --> 01:58.214
+Can one robot use another’s experience?
+
+01:58.820 --> 02:02.314
+Piper sorted produce over five trials.
+
+02:02.750 --> 02:06.479
+We tested two other robots
+with an empty library.
+
+02:07.480 --> 02:12.595
+Then we gave both robots read-only
+access to the same Piper library.
+
+02:12.880 --> 02:16.011
+Both completed more of their twenty trials.
+
+02:17.900 --> 02:21.863
+Here’s what the robot remembers
+about picking up a pen.
+
+02:22.500 --> 02:26.399
+Reach straight down.
+Tilt the wrist to keep the pen in view.
+
+02:28.720 --> 02:32.086
+Then touch the board
+to find the writing height.
+
+02:36.680 --> 02:40.430
+The next attempt starts with
+what the last one taught us.
