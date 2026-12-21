@@ -1,0 +1,629 @@
+diff --git a/policy/GPT_6_Astra_Direct_EEF/docs.py b/policy/GPT_6_Astra_Direct_EEF/docs.py
+index 4028f7c9dfc8fc924ae57877d888cfb104a3e4de..99829c7606540e3b9f08242d25678224edf7488b 100644
+--- a/policy/GPT_6_Astra_Direct_EEF/docs.py
++++ b/policy/GPT_6_Astra_Direct_EEF/docs.py
+@@ -1,3 +1,4 @@
++# Modified for the SnowBall RoboDojo simulation adapter. See the accompanying patch notes.
+ """Verified model-facing operating notes for the Cartesian ARX X5 surface.
+
+ These live beside ``pose`` rather than with the joint cheat-sheet because every
+@@ -49,39 +50,15 @@ Objects tall enough to stand above the table are grasped at their own height
+ as usual.
+ Gripper 0 is fully closed, 1 is fully open, and commanding 0 always closes as
+ far as the object allows.
+-Each wrist camera rides its own arm, so which views you have is itself
+-something you can command. When the head camera is blocked, or the working
+-arm's own wrist sits too close to show what it is doing, move the idle arm
+-until its wrist looks at the work: a motion that only buys a view is worth its
+-env steps when the alternative is aiming blind.
+-On anything that is not a simple block, where you take hold of it decides how
+-hard the rest of the task is. Choose the grasp that leaves the part you still
+-have to insert, pour from, hang or set down clear of the jaws and pointing the
+-way it will need to go, rather than whichever face is easiest to close on.
+-Scale every motion to how close it is to touching something. Full-size moves
+-belong in free space; once the jaws are within about a centimetre of the
+-object, the table, or wherever a held object is going down, keep corrections
+-to a few millimetres per call and re-read the cameras between them. A carried
+-object extends the hand, so measure that centimetre from the edges of whatever
+-is held, not from the jaws.
+-When a task is built from several placements, the order they are done in is
+-part of the task rather than a detail. Work out which piece has to be in place
+-before which, and do first whatever the rest will stand on, reach over, or
+-need the room beside.
+-Most of these tasks also score the arms themselves: the work does not score
+-until both arms are back within 0.15 m and 20 degrees of the pose they began
+-the episode in, with the objects left as the task asked. Getting home is the
+-last step of the task rather than tidying up afterwards, so keep enough env
+-steps in hand to make it.
+-The advertised per-dimension bounds only reject gross magnitude errors: a pose
+-inside them can still be refused as unreachable by the Cartesian planner, and
+-that refusal spends a turn and gains no env steps, so keep targets near the
+-current grasp point. A refusal is likelier the more one call asks for, so
+-travel to the new position first and turn the tool in a later call rather than
+-doing both at once. Large rotations are more reliable in two or three steps
+-than in one. Both arms named in one call are planned as a unit and refused as
+-one: a pose the planner will not take for either arm leaves the other standing
+-still as well, so move one arm at a time whenever either target is uncertain."""
++Each wrist camera rides its own arm; camera geometry is observation dependent.
++The current body projections are available through read_body and do not prove
++object contact, clearance or retention. Objects carried by the jaws extend the
++robot's effective geometry; their offsets and rigidity require evidence.
++When required by the public task recipe, returning both arms within 0.15 m and
++20 degrees of their episode-start poses is part of completion.
++A target inside the advertised bounds may still be refused by the planner.
++Such a refusal is a computational result under that start and configuration,
++not proof of physical impossibility; neither arm moves on a rejected plan."""
+
+
+ def build_arx_x5_eef_docs(mount_poses: Mapping[str, Sequence[float]] | None = None) -> str:
+diff --git a/policy/GPT_6_Astra_Direct_EEF/inspect/deploy.py b/policy/GPT_6_Astra_Direct_EEF/inspect/deploy.py
+index c77a160d6535a06f5985a258085630ada6f0e6ef..e681c27e13de6c4f9815d49bb4044c4bd1eb2de0 100644
+--- a/policy/GPT_6_Astra_Direct_EEF/inspect/deploy.py
++++ b/policy/GPT_6_Astra_Direct_EEF/inspect/deploy.py
+@@ -1,3 +1,4 @@
++# Modified for the SnowBall RoboDojo simulation adapter. See the accompanying patch notes.
+ """Run the standalone RoboDojo L4 inspect-inspired policy inside RoboDojo."""
+
+ from __future__ import annotations
+@@ -139,6 +140,11 @@ def _observation(task_env: Any, policy_step: int) -> Observation:
+         if isinstance(view, dict) and "color" in view
+     }
+     extra: dict[str, Any] = {}
++    extra["depth_frames"] = {
++        name: np.asarray(view["depth"], dtype=np.float32)
++        for name, view in camera_views.items()
++        if isinstance(view, dict) and "depth" in view and view["depth"] is not None
++    }
+     for key in ("additional_info", "data_format_version", "env_idx"):
+         if key in raw:
+             extra[key] = raw[key]
+diff --git a/policy/GPT_6_Astra_Direct_EEF/inspect/policy.py b/policy/GPT_6_Astra_Direct_EEF/inspect/policy.py
+index b56ccf6903be185051063d2112fec8a26e0a0f5e..22da4b4fc50564a5c677683564f8da8c198b8699 100644
+--- a/policy/GPT_6_Astra_Direct_EEF/inspect/policy.py
++++ b/policy/GPT_6_Astra_Direct_EEF/inspect/policy.py
+@@ -1,9 +1,9 @@
++# Modified for the SnowBall RoboDojo simulation adapter. See the accompanying patch notes.
+ """Standalone RoboDojo L4 inspect-inspired joint agent policy."""
+
+ from __future__ import annotations
+
+ import base64
+-import io
+ import json
+ import os
+ import re
+@@ -18,7 +18,6 @@ from pathlib import Path
+ from typing import Any
+
+ import numpy as np
+-from PIL import Image
+
+ from XPolicyLab.utils.openai_responses import (
+     ReasoningReplayStore,
+@@ -926,9 +925,10 @@ def encode_jpeg_data_uri(image: np.ndarray) -> str:
+     array = array.astype(np.uint8, copy=False)
+     if array.ndim != 3 or array.shape[2] != 3:
+         raise ValueError("expected an RGB image with shape (H, W, 3)")
+-    buffer = io.BytesIO()
+-    Image.fromarray(array, mode="RGB").save(buffer, format="JPEG", quality=95)
+-    payload = base64.b64encode(buffer.getvalue()).decode("ascii")
++    # Use the same JPEG bytes as the evidence captured by run_episode.py.
++    from XPolicyLab.utils.process_data import encode_image_bit
++
++    payload = base64.b64encode(encode_image_bit(array, quality=95)).decode("ascii")
+     return f"data:image/jpeg;base64,{payload}"
+
+
+@@ -1071,16 +1071,23 @@ class JointAgentPolicy:
+     ) -> None:
+         self.action_spec = action_spec
+         self._env = dict(env)
+-        validate_rgb_only_depth(self._env)
++        self._validate_depth_mode()
+         # Resolved once, here, so a planner name nothing recognises is refused
+         # before the simulator spends its cold start rather than at the first
+         # transcript write -- and so the trace cannot disagree with the client
+         # about which model ran.
+         self._client_config = client_config_from_env(self._env)
+         self._tools = self._build_tools(action_spec)
+-        self._max_llm_calls = _optional_int(
+-            self._env, "L4_INSPECT_MAX_LLM_CALLS", _DEFAULT_MAX_LLM_CALLS
+-        )
++        research = getattr(self, "research", None)
++        if research is not None and client is None:
++            raise InfrastructureFailure("SnowBall requires an explicit policy client")
++        # The runner reserves every attempt in its persistent ledger. Also bound
++        # fresh requests locally, even when a custom client omits reservations.
++        ledger = getattr(research, "budget", None)
++        limit = ledger.limit if ledger is not None else _DEFAULT_MAX_LLM_CALLS
++        self._max_llm_calls = _optional_int(self._env, "L4_INSPECT_MAX_LLM_CALLS", limit)
++        if ledger is not None:
++            self._max_llm_calls = min(self._max_llm_calls, limit)
+         self._keep_all_images = _optional_bool(
+             self._env, "L4_INSPECT_KEEP_ALL_IMAGES", True
+         )
+@@ -1113,6 +1120,9 @@ class JointAgentPolicy:
+     def _build_tools(self, action_spec: RoboDojoActionSpec) -> list[dict[str, Any]]:
+         return _tool_schemas(action_spec)
+
++    def _validate_depth_mode(self) -> None:
++        validate_rgb_only_depth(self._env)
++
+     def _system_message(self) -> str:
+         return _system_prompt(self.action_spec.docs)
+
+@@ -1137,6 +1147,8 @@ class JointAgentPolicy:
+         self._goal_sent = False
+         self._goal_text: str | None = None
+         self._calls = 0
++        # A replay can restore a historical call index. Count only new requests.
++        self._remaining_calls = self._max_llm_calls
+         self._hindsight = None
+         self._layout_id = None
+         self._task_name = None
+@@ -1185,18 +1197,31 @@ class JointAgentPolicy:
+         )
+
+     def act(self, observation: Observation) -> ActionChunk:
+-        if self._calls >= self._max_llm_calls:
++        research = getattr(self, "research", None)
++        if research is None and self._remaining_calls <= 0:
+             return self._give_up_chunk("LLM call budget exhausted", observation)
+         self.prepare(observation)
+         self._messages.append(self._observation_message(observation))
+         repair_attempts = 0
+         while True:
+-            if self._calls >= self._max_llm_calls:
++            if research is not None:
++                if research.stop_requested():
++                    return self._stop_chunk(
++                        "operator_stop", {"reason": "STOP before model request"}, observation
++                    )
++                if research.action_allowance_low():
++                    return self._stop_chunk(
++                        "call_budget_boundary", {"reason": "No action calls left"}, observation
++                    )
++            if self._remaining_calls <= 0:
+                 return self._give_up_chunk("LLM call budget exhausted", observation)
+             if not self._keep_all_images:
+                 _compact_message_history_in_place(
+                     self._messages, image_horizon=self._image_horizon
+                 )
++            if research is not None:
++                research.refresh_context(self._messages, observation)
++            self._remaining_calls -= 1
+             started = time.monotonic()
+             response = self._client.complete(self._messages, self._tools)
+             latency_s = time.monotonic() - started
+@@ -1264,6 +1289,12 @@ class JointAgentPolicy:
+                     raise CapabilityFailure("Model kept failing to produce a valid tool call")
+                 continue
+             turn_record["arguments"] = arguments
++            if research is not None:
++                research.evidence("policy_decision", {
++                    "tool": name,
++                    "arguments": arguments,
++                    "observation_id": research.current_observation["id"],
++                })
+             self._messages.append(
+                 {
+                     "role": "assistant",
+@@ -1417,7 +1448,16 @@ class JointAgentPolicy:
+                 f"{observation.remaining_steps}"
+             )
+         for name, image in observation.images.items():
+-            parts.append({"type": "text", "text": f"camera '{name}' (step {observation.step}):"})
++            if getattr(self, "research", None) is not None and observation.extra.get("evidence_id"):
++                reference = {
++                    "observation_id": observation.extra["evidence_id"],
++                    "camera": name,
++                    "policy_step": observation.step,
++                }
++                label = "RGB_REFERENCE " + json.dumps(reference)
++            else:
++                label = f"camera '{name}' (step {observation.step}):"
++            parts.append({"type": "text", "text": label})
+             parts.append(
+                 {
+                     "type": "image_url",
+diff --git a/policy/GPT_6_Astra_Direct_EEF/policy.py b/policy/GPT_6_Astra_Direct_EEF/policy.py
+index 494dd29772a67c1f3e32ee369256b056db1f0e65..32df12d512747a07c3ab0fe016d91efbaffae2b0 100644
+--- a/policy/GPT_6_Astra_Direct_EEF/policy.py
++++ b/policy/GPT_6_Astra_Direct_EEF/policy.py
+@@ -1,3 +1,4 @@
++# Modified for the SnowBall RoboDojo simulation adapter. See the accompanying patch notes.
+ """Cartesian action surface for the RGB-only Inspect agent."""
+
+ from __future__ import annotations
+@@ -67,37 +68,53 @@ class EefAgentPolicy(JointAgentPolicy):
+
+     motion_tool_name = "move_eef"
+
+-    def __init__(self, *, planner: Planner, **kwargs: Any) -> None:
++    def __init__(
++        self, *, planner: Planner, research=None, path_validator=None, **kwargs: Any
++    ) -> None:
++        self.research = research
++        if self.research is not None:
++            kwargs["env"] = dict(kwargs.get("env") or {})
++            kwargs["env"].setdefault("L4_INSPECT_DEPTH", "surface_queries")
++        self._path_validator = path_validator
+         self._planner = planner
+         # The tool description quotes the playout cap, so the limits have to be
+         # known before the base constructor builds the tools.
+-        env = kwargs.get("env") or {}
+-        self._max_duration_s = _optional_float(
+-            env, "L4_INSPECT_EEF_MAX_DURATION_S", _DEFAULT_MAX_DURATION_S
+-        )
+-        self._gripper_dwell_step = _optional_float(
++        parameters = self.execution_parameters(kwargs["action_spec"], kwargs.get("env") or {})
++        self._max_duration_s = parameters["max_duration_s"]
++        self._gripper_dwell_step = parameters["gripper_dwell_step"]
++        super().__init__(**kwargs)
++        self._arm_step_limits = {
++            arm: np.asarray(values) for arm, values in parameters["arm_step_limits"].items()
++        }
++        self._gripper_step_limits = parameters["gripper_step_limits"]
++
++    @classmethod
++    def execution_parameters(cls, action_spec, env):
++        """Resolve the exact parameters used by this policy, also saved in research provenance."""
++        duration = _optional_float(env, "L4_INSPECT_EEF_MAX_DURATION_S", _DEFAULT_MAX_DURATION_S)
++        dwell = _optional_float(
+             env, "L4_INSPECT_EEF_GRIPPER_DWELL_STEP", _DEFAULT_GRIPPER_DWELL_STEP
+         )
+         for key, value in (
+-            ("L4_INSPECT_EEF_MAX_DURATION_S", self._max_duration_s),
+-            ("L4_INSPECT_EEF_GRIPPER_DWELL_STEP", self._gripper_dwell_step),
++            ("L4_INSPECT_EEF_MAX_DURATION_S", duration),
++            ("L4_INSPECT_EEF_GRIPPER_DWELL_STEP", dwell),
+         ):
+             if not np.isfinite(value) or value <= 0.0:
+                 raise InfrastructureFailure(f"{key} must be finite and > 0")
+-        super().__init__(**kwargs)
+-        limits = self._declared_step_limits()
++        limits = cls._declared_step_limits(action_spec)
+         located = ActionSpace(JOINT_CHANNELS).offsets()
+-        self._arm_step_limits: dict[str, np.ndarray] = {}
+-        self._gripper_step_limits: dict[str, float] = {}
++        arm_limits, gripper_limits = {}, {}
+         for arm in pose.ARMS:
+             start, size = located[f"{arm}_arm_joint_state"]
+-            self._arm_step_limits[arm] = limits[start : start + size]
++            arm_limits[arm] = limits[start : start + size].tolist()
+             start, _ = located[f"{arm}_ee_joint_state"]
+-            # The declaration is a ceiling on what the jaw can do; the dwell
+-            # margin is this policy asking for less than that.
+-            self._gripper_step_limits[arm] = min(
+-                float(limits[start]), self._gripper_dwell_step
+-            )
++            gripper_limits[arm] = min(float(limits[start]), dwell)
++        return {
++            "max_duration_s": duration,
++            "gripper_dwell_step": dwell,
++            "arm_step_limits": arm_limits,
++            "gripper_step_limits": gripper_limits,
++        }
+
+     @property
+     def _max_steps(self) -> int:
+@@ -108,6 +125,24 @@ class EefAgentPolicy(JointAgentPolicy):
+         self._gripper_goals: dict[str, float] = {}
+         super().reset()
+
++    def _validate_depth_mode(self) -> None:
++        if self.research is None:
++            return super()._validate_depth_mode()
++        if self._env.get("L4_INSPECT_DEPTH") != "surface_queries":
++            raise ValueError(
++                "Research EEF policy requires explicit read-only surface depth queries"
++            )
++
++    def resume_executed_gripper_goals(self, last_action: dict) -> None:
++        """Restore the last confirmed jaw commands after replay."""
++        goals = {}
++        for arm in pose.ARMS:
++            value = np.asarray(last_action[f"{arm}_ee_joint_state"], dtype=float)
++            if value.shape != (1,) or not np.isfinite(value).all() or not 0 <= value[0] <= 1:
++                raise ValueError("Replay requires the last executed normalized gripper command")
++            goals[arm] = float(value[0])
++        self._gripper_goals = goals
++
+     # ------------------------------------------------------------------ #
+     # Tool surface
+     # ------------------------------------------------------------------ #
+@@ -132,8 +167,8 @@ class EefAgentPolicy(JointAgentPolicy):
+                 "fixed safe speed, so how long it takes follows from how far it "
+                 f"goes; a move needing over {self._max_duration_s:g}s is refused "
+                 "and has to be split. A gripper value named alongside a pose "
+-                "moves the jaw only after the arm has arrived, so naming both "
+-                "in one call is a safe way to grasp at a pose. "
++                "moves the jaw after the planned arm-path phase. Physical "
++                "arrival and successful grasp still need observation. "
+                 f"Per-dimension bounds: {pose.bounds_text()}."
+             ),
+             {
+@@ -158,11 +193,47 @@ class EefAgentPolicy(JointAgentPolicy):
+                 "required": ["targets", "note"],
+             },
+         )
+-        return [move, *terminal_tools]
++        if self.research is None:
++            return [move, *terminal_tools]
++
++        from snowball.knowledge import function, policy_memory_tools
++        from snowball.surface import tool_schema
++
++        properties = self.research.tool_properties()
++        move["function"]["parameters"]["properties"].update(properties)
++        move["function"]["strict"] = False
++        surface = tool_schema()
++        memory_tools = policy_memory_tools()
++        for tool in [surface, *memory_tools]:
++            definition = tool["function"]
++            if tool is surface or definition["name"] == "query_experience":
++                definition["parameters"]["properties"]["attachment_updates"] = properties[
++                    "attachment_updates"
++                ]
++        body = function(
++            "read_body",
++            "Read current body/finger projections in one camera. No motion or model call.",
++            {"observation_id": {"type": "string"}, "camera": {"type": "string"}},
++            ["observation_id", "camera"],
++        )
++        return [move, surface, *memory_tools, body, *terminal_tools]
+
+     def _system_message(self) -> str:
++        if self.research is not None:
++            return (
++                "You control a robot by choosing one supplied tool per turn. You alone choose every EEF target. "
++                "Use current raw RGB, measured body state, task instruction and conditional task materials. "
++                "The host plans and executes motions; a rejected plan executes nothing. After execution, "
++                "inspect actual arrival and scene evidence before treating an intended effect as observed. "
++                "Aim for task success with few total decisions, reads and management calls. "
++                "Choose feedback when its possible outcomes can change the next action; a fixed small step "
++                "is not required merely because a physical property is unknown. "
++                + self.research.instructions()
++                + "\n\nBody/action facts:\n"
++                + self.action_spec.docs.strip()
++            )
+         return (
+-            "You are controlling a real robot embodiment named "
++            "You are controlling a simulated robot embodiment named "
+             "'robodojo-arx-x5'. You receive RGB camera images, the current "
+             "world-frame grasp-point state of both arms in the same 14 dimensions "
+             "move_eef takes, arm joint angles as context you cannot command, "
+@@ -289,13 +360,36 @@ class EefAgentPolicy(JointAgentPolicy):
+     # Motion
+     # ------------------------------------------------------------------ #
+
++    def _is_motion_tool(self, name: str) -> bool:
++        return name == self.motion_tool_name or (
++            self.research is not None
++            and name in {"inspect_surface", "query_experience", "manage_memory", "read_body"}
++        )
++
+     def _handle_motion(
+         self,
+         name: str,
+         arguments: Mapping[str, Any],
+         observation: Observation,
+     ) -> MotionOutcome:
+-        del name
++        if self.research is not None and any(
++            key in arguments for key in ("memory_patch", "memory_query")
++        ):
++            return self._repair(
++                "Database patches and next-turn memory_query are not action arguments. "
++                "Use query_experience for a current historical question or manage_memory for extraction/reorganization. No motion executed."
++            )
++        if self.research is not None:
++            self.research.consume(arguments, observation)
++        if name == "inspect_surface":
++            return MotionOutcome(
++                chunk=None,
++                repairable=False,
++                tool_result=self.research.inspect_surface(arguments, observation),
++            )
++        if name in {"query_experience", "manage_memory", "read_body"}:
++            result = getattr(self.research, name)(arguments)
++            return MotionOutcome(chunk=None, repairable=False, tool_result=result)
+         legacy = [key for key in _LEGACY_KEYS if key in arguments]
+         if legacy:
+             return self._repair(
+@@ -346,6 +440,12 @@ class EefAgentPolicy(JointAgentPolicy):
+         # grasp, which is the most common complaint in the recorded give_up
+         # reasons. Sequencing costs the jaw's own waypoints on top of the
+         # arm's, which is why the derivation adds the two phases.
++        paths = {
++            arm: np.vstack(
++                (np.asarray(observation.state[f"{arm}_arm_joint_state"], dtype=float), path)
++            )
++            for arm, path in paths.items()
++        }
+         arm_steps = self._arm_steps(paths)
+         gripper_steps = self._gripper_steps(grippers)
+         steps = arm_steps + gripper_steps
+@@ -364,7 +464,8 @@ class EefAgentPolicy(JointAgentPolicy):
+         # collision-checked path; clamping instead would be the compression
+         # this derivation exists to avoid, only in miniature.
+         synchronized = {
+-            arm: self._resample_path(path, arm_steps) for arm, path in paths.items()
++            arm: self._resample_path(path, max(1, arm_steps), self._arm_step_limits[arm])
++            for arm, path in paths.items()
+         }
+         actions = []
+         for index in range(steps):
+@@ -374,7 +475,7 @@ class EefAgentPolicy(JointAgentPolicy):
+                     # Both arms travel over the same waypoints and arrive
+                     # together, then hold while the jaws move.
+                     data[f"{arm}_arm_joint_state"] = synchronized[arm][
+-                        min(index, arm_steps - 1)
++                        min(index, len(synchronized[arm]) - 1)
+                     ]
+                 if arm in grippers and index >= arm_steps:
+                     data[f"{arm}_ee_joint_state"][:] = grippers[arm][1]
+@@ -385,6 +486,20 @@ class EefAgentPolicy(JointAgentPolicy):
+                 )
+             )
+
++        if self._path_validator is not None:
++            validation = self._path_validator(actions, observation)
++            if validation["status"] != "PASS":
++                return MotionOutcome(
++                    chunk=None,
++                    repairable=False,
++                    tool_result=(
++                        "The body path guard rejected the joint path. Neither arm moved. "
++                        "Choose another approach, orientation, or intermediate pose. "
++                        f"Closest links: {validation['links']}; gap {validation['minimum_cross_arm_gap_m']:.6f} m. "
++                        f"Path evidence: {validation['evidence_id']}."
++                    ),
++                )
++
+         self._last_targets = dict(target_poses)
+         # Latched after the waypoints are built, so the arm travels to the
+         # release pose still holding the previous grip and only lets go on
+@@ -481,13 +596,19 @@ class EefAgentPolicy(JointAgentPolicy):
+         self, arm: str, target_pose: np.ndarray
+     ) -> tuple[np.ndarray | None, MotionOutcome | None]:
+         planned = self._planner(arm=arm, target_pose=target_pose)
++        planning_ref = (
++            self.research.record_plan(arm, target_pose, planned, self.calls)
++            if self.research is not None
++            else None
++        )
+         if planned.get("status") != "Success" or planned.get("position") is None:
+             status = str(planned.get("status", "Fail"))
+             return None, MotionOutcome(
+                 chunk=None,
+                 tool_result=(
+-                    f"pose unreachable (planner status: {status}). The robot did "
+-                    "not move; choose another pose."
++                    f"planner did not find a usable path (status: {status}). The robot did "
++                    "not move; this does not establish physical impossibility. Choose another pose."
++                    + (f" Planning evidence: {planning_ref['id']}." if planning_ref else "")
+                 ),
+                 repairable=False,
+             )
+@@ -500,16 +621,17 @@ class EefAgentPolicy(JointAgentPolicy):
+             raise InfrastructureFailure("EEF planner returned an empty joint path")
+         return path, None
+
+-    def _declared_step_limits(self) -> np.ndarray:
++    @staticmethod
++    def _declared_step_limits(action_spec) -> np.ndarray:
+         """The per-step budget for each of the 14 joint-space dimensions.
+
+         The embodiment's declaration governs. A dimension that declares nothing
+         is one whose whole range already fits inside a step, so its range is the
+         only bound left to apply.
+         """
+-        labels = self.action_spec.labels
+-        declared = self.action_spec.max_step or (None,) * len(labels)
+-        span = self.action_spec.high - self.action_spec.low
++        labels = action_spec.labels
++        declared = action_spec.max_step or (None,) * len(labels)
++        span = action_spec.high - action_spec.low
+         limits = np.asarray(
+             [
+                 span[index] if entry is None else entry
+@@ -528,22 +650,11 @@ class EefAgentPolicy(JointAgentPolicy):
+         return limits
+
+     def _arm_steps(self, paths: Mapping[str, np.ndarray]) -> int:
+-        """Waypoints needed to keep every joint under its declared per-step limit.
+-
+-        Resampling is uniform over the planned path, so the travel one env step
+-        asks for is the path's travel divided by the count. A CuRobo plan can
+-        double back, so the per-joint total variation is the honest measure of
+-        that travel; end-to-end displacement would under-count a detour. Each
+-        joint is measured against its own limit, since a declaration is
+-        per-dimension and nothing says the six move alike.
+-        """
++        """Weighted polyline arc length bounds each joint in every interval."""
+         steps = 0
+         for arm, path in paths.items():
+-            if len(path) < 2:
+-                continue
+-            travel = np.abs(np.diff(path, axis=0)).sum(axis=0)
+-            needed = np.ceil(travel / self._arm_step_limits[arm]).max()
+-            steps = max(steps, int(needed))
++            coordinates = self._path_step_coordinates(path, self._arm_step_limits[arm])
++            steps = max(steps, int(np.ceil(coordinates[-1])))
+         return steps
+
+     def _gripper_steps(self, grippers: Mapping[str, tuple[float, float]]) -> int:
+@@ -557,20 +668,41 @@ class EefAgentPolicy(JointAgentPolicy):
+         return steps
+
+     @staticmethod
+-    def _resample_path(path: np.ndarray, steps: int) -> np.ndarray:
+-        """Resample to ``steps`` waypoints ending on the planned target.
+-
+-        The planner's first point is where the arm already is, so it is not a
+-        waypoint: commanding it spends an env step standing still, and at
+-        ``steps == 1`` it would be the only thing commanded and the arm would
+-        never set off. Sampling starts one interval in, as upstream's
+-        interpolation does, which also makes every interval exactly the travel
+-        the step count was derived from.
++    def _path_step_coordinates(path: np.ndarray, limits: np.ndarray) -> np.ndarray:
++        path, limits = np.asarray(path, dtype=float), np.asarray(limits, dtype=float)
++        if (
++            path.ndim != 2
++            or path.shape[1] != 6
++            or not len(path)
++            or limits.shape != (6,)
++            or not np.isfinite(path).all()
++            or not np.isfinite(limits).all()
++            or np.any(limits <= 0)
++        ):
++            raise InfrastructureFailure("Malformed joint path or per-joint step limits")
++        lengths = np.max(np.abs(np.diff(path, axis=0)) / limits, axis=1)
++        return np.r_[0.0, np.cumsum(lengths)]
++
++    @staticmethod
++    def _resample_path(path: np.ndarray, steps: int, limits: np.ndarray) -> np.ndarray:
++        """Sample equal weighted-arc intervals, excluding the measured start.
++
++        Each interval has L-infinity joint-budget length <=1. By the triangle
++        inequality, every joint target difference is bounded by its own limit
++        (up to float32 representation). Uniform path indices do not give this bound.
+         """
+-        source = np.linspace(0.0, 1.0, len(path))
+-        target = np.linspace(0.0, 1.0, steps + 1)[1:]
++        path = np.asarray(path, dtype=float)
++        source = EefAgentPolicy._path_step_coordinates(path, limits)
++        if steps < 1 or steps < int(np.ceil(source[-1])):
++            raise InfrastructureFailure(
++                "Waypoint count cannot satisfy the declared joint step limits"
++            )
++        if source[-1] == 0:
++            return np.repeat(path[-1:], steps, axis=0).astype(np.float32)
++        keep = np.r_[True, np.diff(source) > 0]
++        target = np.linspace(0.0, source[-1], steps + 1)[1:]
+         return np.stack(
+-            [np.interp(target, source, path[:, joint]) for joint in range(6)],
++            [np.interp(target, source[keep], path[keep, joint]) for joint in range(6)],
+             axis=1,
+         ).astype(np.float32)
+
+@@ -578,7 +710,8 @@ class EefAgentPolicy(JointAgentPolicy):
+         self, tool_calls: list[dict[str, Any]]
+     ) -> list[dict[str, Any]]:
+         """Fold several parallel move_eef calls into the one call per turn."""
+-        if len(tool_calls) < 2:
++        # Parallel calls can carry distinct evidence. Never merge them for SnowBall.
++        if self.research is not None or len(tool_calls) < 2:
+             return tool_calls
+         merged: dict[str, float] = {}
+         notes: list[str] = []
+@@ -670,7 +803,7 @@ class EefAgentPolicy(JointAgentPolicy):
+             # The per-step budget every waypoint count is derived from, so a
+             # trace shows what actually governed the run. Aligned with
+             # "joint_labels".
+-            "joint_max_step": [float(value) for value in self._declared_step_limits()],
++            "joint_max_step": [float(value) for value in self._declared_step_limits(self.action_spec)],
+         }
+         config["policy_config"]["model_action_space"] = "eef"
+         config["policy_config"]["max_duration_s"] = self._max_duration_s

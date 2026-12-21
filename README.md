@@ -40,7 +40,9 @@ The example records a wrist observation, one executed action and a second observ
 
 ## Run a RoboDojo experiment
 
-Full simulator runs use Linux, Isaac Sim 5.1 and the SnowBall-compatible RoboDojo deployment. The adapter overlay, frozen layouts and reference environments require access to the separate deployment bundle. The [setup guide](docs/reproduction.md#prepare-a-robodojo-experiment) lists the inputs and [host paths](docs/reproduction.md#configure-the-host-paths).
+The [XPolicyLab simulation adapter](integrations/xpolicylab/README.md) is available as a patch with offline tests. Apply it to the pinned XPolicyLab checkout before using SnowBall with RoboDojo. You can test the policy and memory interfaces without Isaac Sim or model credentials.
+
+Full simulator runs still require Linux, Isaac Sim 5.1, robot assets and the [deployment and study inputs](docs/reproduction.md#prepare-a-robodojo-experiment). The reference environments and frozen layouts remain separate.
 
 1. **Configure the two model roles.** For a new study, write the execution and memory settings before freezing the protocol. The default uses the OpenAI Responses API. Set `OPENAI_API_KEY` on the deployment host for live calls. An empty draft is enough to try configuration offline.
 

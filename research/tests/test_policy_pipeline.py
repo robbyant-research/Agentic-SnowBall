@@ -88,6 +88,55 @@ class PolicyPipelineTests(unittest.TestCase):
             "receipt_id": self.receipt["id"], "post_observation_id": self.after["id"],
             "evidence": [self.receipt["id"], self.after["id"]]}
 
+    def test_adapter_parameters_match_execution_and_reject_invalid_limits(self):
+        from XPolicyLab.policy.GPT_6_Astra_Direct_EEF.inspect.policy import InfrastructureFailure
+
+        env = {"L4_INSPECT_EEF_GRIPPER_DWELL_STEP": "0.03", "L4_INSPECT_EEF_MAX_DURATION_S": "2"}
+        params = EefAgentPolicy.execution_parameters(self.spec, env)
+        self.assertEqual(params["max_duration_s"], 2)
+        self.assertEqual(params["gripper_step_limits"], {"left": 0.03, "right": 0.03})
+        self.assertEqual(params["arm_step_limits"]["left"], [0.1] * 6)
+        policy = EefAgentPolicy(action_spec=self.spec, env=env, client=Client([]),
+                                planner=lambda **_: None, research=self.session)
+        self.assertEqual(policy._max_steps, 50)
+        self.assertEqual(policy._gripper_steps({"left": (0, 0.12)}), 4)
+        for invalid in ("0", "-1", "nan", "inf"):
+            with self.assertRaises(InfrastructureFailure):
+                EefAgentPolicy.execution_parameters(self.spec, {"L4_INSPECT_EEF_MAX_DURATION_S": invalid})
+
+    def test_adapter_refuses_implicit_client_and_respects_explicit_zero_cap(self):
+        from XPolicyLab.policy.GPT_6_Astra_Direct_EEF.inspect.policy import InfrastructureFailure
+        from snowball.budget import CallBudget
+
+        self.session.budget = CallBudget(Path(self.temp.name) / "calls.jsonl", 2)
+        args = dict(action_spec=self.spec, env={"L4_INSPECT_MAX_LLM_CALLS": "0"},
+                    planner=lambda **_: None, research=self.session)
+        with self.assertRaisesRegex(InfrastructureFailure, "explicit policy client"):
+            EefAgentPolicy(client=None, **args)
+        client = Client([])
+        policy = EefAgentPolicy(client=client, **args)
+        result = policy.act(self.observation)
+        self.assertTrue(result.actions[0].meta["request_stop"])
+        self.assertEqual(client.inputs, [])
+        self.assertEqual(self.session.budget.view()["used"], 0)
+
+    def test_adapter_reads_depth_and_color_from_one_observation(self):
+        from unittest.mock import Mock
+        from types import SimpleNamespace
+        from XPolicyLab.policy.GPT_6_Astra_Direct_EEF.inspect.deploy import _observation
+
+        color = np.zeros((4, 4, 3), dtype=np.uint8)
+        raw = {"vision": {"head": {"color": color, "depth": np.full((4, 4), 0.75)},
+                          "wrist": {"color": color}}}
+        env = SimpleNamespace(get_obs=Mock(return_value=raw))
+        obs = _observation(env, 3)
+        env.get_obs.assert_called_once_with()
+        self.assertEqual(set(obs.images), {"head", "wrist"})
+        self.assertEqual(set(obs.extra["depth_frames"]), {"head"})
+        depth = obs.extra["depth_frames"]["head"]
+        self.assertEqual(depth.dtype, np.float32)
+        np.testing.assert_array_equal(depth, raw["vision"]["head"]["depth"])
+
     def test_replay_branch_preserves_closed_goal_instead_of_observed_gap(self):
         policy=EefAgentPolicy(action_spec=self.spec,env={},client=Client([]),
             planner=lambda **_:None,research=self.session)

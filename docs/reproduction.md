@@ -58,13 +58,16 @@ The reference deployment uses Linux x86-64, Python 3.11, Isaac Sim 5.1 and CUDA 
 
 | Dependency | Where to verify the pinned inputs |
 | --- | --- |
-| RoboDojo, XPolicyLab, IsaacLab and cuRobo | The upstream revisions and local overlay hashes in the deployment bundle and experiment's `HARNESS.json` |
+| RoboDojo and XPolicyLab | [Public policy patch, exact revisions and offline tests](../integrations/xpolicylab/README.md). Record the patched file hashes for a new study. |
+| IsaacLab and cuRobo | The revisions and local planner configuration in the deployment bundle and experiment's `HARNESS.json` |
 | Isaac Sim and Kit extensions | The experiment's extension manifest and vendor installation |
 | Simulation, policy and CPU encoder environments | `venv`, `policy_venv` and `retrieval_probe_venv` under the data root, with each environment's versions verified independently |
 | Local text encoder | The model and package digests in [retrieval_encoder.json](../research/snowball/retrieval_encoder.json) |
 | Layouts, task assets and starting snapshot | The study's pinned layout order and asset manifests, and the sealed SQLite file with its manifest |
 
-The reference overlay and historical layout manifests currently require access to the restricted deployment bundle. Use the SnowBall-compatible RoboDojo adapter from that bundle. The launcher expects it to supply `demo_server.yml` and the ARX X5 planner configuration. Verify the staged files against the prepared experiment's manifest. [Release provenance](../RELEASE.json)
+For a new study, apply the [SnowBall policy patch](../integrations/xpolicylab/README.md) to XPolicyLab under `RoboDojo/`. An unmodified upstream checkout lacks the research session and path validation hooks. The patch can be tested independently of the simulator.
+
+Exact replay still depends on the restricted reference deployment and historical layout manifests. The patch does not supply `demo_server.yml`, the ARX X5 planner configuration, assets or frozen environments. Verify all staged files against the experiment's original manifest. A public adapter build has a different source fingerprint. [Release provenance](../RELEASE.json)
 
 1. From the SnowBall checkout, verify the source with `sha256sum -c SOURCE_SHA256SUMS`.
 2. Stage the experiment's `HARNESS.json`, `LAYOUTS.json`, `LAYOUT_FILES.json`, ordered task assets and initial or prior sealed memory. The multi-task and repeated-task coordinators read their respective asset manifests. When preparing a reproduction on another host, pin the staged paths and verify the underlying bytes with the original manifests. Preserve the perception profile, native step limits and per-role call limits.
