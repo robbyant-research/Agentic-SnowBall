@@ -1,8 +1,8 @@
 {
   "source_version": "v5-snowball-open-source-candidate",
-  "workspace_source_files": 316,
+  "workspace_source_files": 318,
   "source_manifest": "SOURCE_SHA256SUMS",
-  "source_manifest_sha256": "78c34af4e57a8daec751515c73a5d990a96f649eae1788aadd29958b8bc4053f",
+  "source_manifest_sha256": "2741c8611f0d6408068d275393b5fcfc1ae738d31fda80c46de68dfbcca1226f",
   "scope": "API-first role composition with an optional CLI and additional API transports",
   "runtime": "RoboDojo / XPolicyLab, Isaac Sim 5.1, role-specific model transport",
   "parent_source_commit": "390c717d5bdd0ed453060e9cb3ff498720059d03",

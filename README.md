@@ -7,7 +7,7 @@
   <sup>†</sup>Corresponding author</sub>
 </p>
 
-<p align="center"><a href="https://robbyant-research.github.io/Agentic-SnowBall/"><b>Project Page</b></a> · <a href="https://arxiv.org/abs/2612.05284"><b>Paper</b></a> · <a href="assets/snowball-demo.mp4"><b>Demo video</b></a> · <a href="#quickstart"><b>Quickstart</b></a> · <a href="docs/reproduction.md"><b>Reproduction guide</b></a></p>
+<p align="center"><a href="https://robbyant-research.github.io/Agentic-SnowBall/"><b>Project Page</b></a> · <a href="https://arxiv.org/abs/2612.05284"><b>Paper</b></a> · <a href="assets/snowball-demo.mp4"><b>Demo video</b></a> · <a href="#quickstart"><b>Quickstart</b></a> · <a href="docs/real-robot-deployment.md"><b>Real robot deployment</b></a> · <a href="docs/reproduction.md"><b>Reproduction guide</b></a></p>
 
 How can a past attempt guide a robot’s next move? SnowBall lets a frozen vision-language model (VLM) consult earlier robot executions. A memory agent records what the robot tried, under which conditions, and what actually happened. The next episode can inspect those cases, take fresh measurements, and adapt its actions.
 
@@ -37,6 +37,16 @@ snowball demo
 ```
 
 The example records a wrist observation, one executed action and a second observation. It seals them in SQLite, opens a fresh copy for the next episode and verifies all three records. The printed JSON includes their event IDs and the snapshot SHA-256. [Example implementation](research/snowball/experience/demo.py)
+
+## Deploy on a real robot
+
+Follow the [real robot deployment manual](docs/real-robot-deployment.md) to connect your own model and controller to SnowBall. It covers synchronized observations, end-effector poses and gripper targets, control handoff, execution feedback and memory across sessions. It also explains how to adapt joint, relative and other control interfaces.
+
+After Quickstart, run the [offline interface check](examples/real_robot/check_adapter.py) from the repository root. It uses synthetic telemetry and the SnowBall memory store. It needs no robot, model credentials, RoboDojo or XPolicyLab.
+
+```sh
+python examples/real_robot/check_adapter.py
+```
 
 ## Run a RoboDojo experiment
 
